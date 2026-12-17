@@ -15,12 +15,6 @@
   color-scheme:dark; box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme:light){
-  :root:not([data-theme="dark"]){
-    --bg:#eef3fa; --panel:#ffffff; --line:#cdd9ea; --ink:#0a1424; --muted:#51647f;
-    --blue:#1c6fe0; --glow:rgba(28,111,224,.25); color-scheme:light;
-  }
-}
 :root[data-theme="light"]{--bg:#eef3fa;--panel:#fff;--line:#cdd9ea;--ink:#0a1424;--muted:#51647f;--blue:#1c6fe0;--glow:rgba(28,111,224,.25);color-scheme:light}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *{box-sizing:border-box}
