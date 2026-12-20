@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policies | Chris's 3D Shop</title>
+<style>
+  :root {
+    --bg: #05080f;
+    --panel: #0d1422;
+    --line: #1f3358;
+    --text: #e6edf7;
+    --muted: #93a4bf;
+    --blue: #3b8cff;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1.05rem/1.65 Georgia, "Times New Roman", serif;
+  }
+  a { color: var(--blue); }
+  a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  header, main, footer { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { padding-top: 2.5rem; padding-bottom: 1rem; }
+  header .back { font: 0.95rem system-ui, sans-serif; }
+  h1 { font: 700 2.2rem/1.2 system-ui, sans-serif; margin: 1rem 0 0.25rem; }
+  .updated { color: var(--muted); font: 0.9rem system-ui, sans-serif; margin: 0; }
+  nav {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 0;
+    font: 0.95rem system-ui, sans-serif;
+  }
+  nav a {
+    padding: 0.45rem 0.9rem; border: 1px solid var(--line); border-radius: 6px;
+    text-decoration: none; color: var(--text); background: var(--panel);
+  }
+  nav a:hover { border-color: var(--blue); }
+  section { margin-top: 3rem; padding-top: 1.5rem; border-top: 2px solid var(--blue); }
+  h2 { font: 700 1.6rem/1.25 system-ui, sans-serif; margin: 0 0 1rem; }
+  h3 { font: 600 1.1rem/1.3 system-ui, sans-serif; margin: 1.75rem 0 0.4rem; color: var(--blue); }
+  p, li { max-width: 70ch; }
+  ul { padding-left: 1.25rem; }
+  li { margin: 0.3rem 0; }
+  .note {
+    background: var(--panel); border-left: 3px solid var(--blue);
+    padding: 0.9rem 1.1rem; margin: 1.25rem 0; font-size: 0.98rem;
+  }
+  footer { padding-top: 3rem; padding-bottom: 3rem; color: var(--muted); font: 0.9rem system-ui, sans-serif; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="back" href="index.html">Back to Chris's 3D Shop</a>
+  <h1>Shop policies</h1>
+  <p class="updated">Last updated December 18, 2026</p>
+  <nav aria-label="Policies">
+    <a href="#refunds">Refund policy</a>
+    <a href="#warranty">Warranty</a>
+    <a href="#terms">Terms of service</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="refunds">
+  <h2>Refund policy</h2>
+  <p>Every print is made by hand-checked machines, and we want you to be happy with what arrives. Here is how refunds, reprints, and cancellations work.</p>
+
+  <h3>Custom orders</h3>
+  <p>Custom orders are made specifically for you, so they can't be resold. Because of that:</p>
+  <ul>
+    <li>You can cancel for a full refund any time before we start printing. We will tell you when printing begins.</li>
+    <li>Once printing starts, custom orders are non-refundable unless the item arrives defective, damaged, or not as agreed (see below).</li>
+    <li>If you approve a design, size, color, or material and then change your mind, that is not grounds for a refund.</li>
+  </ul>
+
+  <h3>In-stock items</h3>
+  <p>For ready-made items, such as the double magazine holder, you can request a refund or replacement within 14 days of delivery or pickup if the item is unused and in its original condition. You pay return shipping unless the item was defective.</p>
+
+  <h3>Defective, damaged, or incorrect items</h3>
+  <p>If your order arrives broken, badly flawed, or different from what we agreed on, contact us within 7 days of receiving it. Send clear photos of the problem. We will choose one of the following:</p>
+  <ul>
+    <li>Reprint and send a replacement at our cost, or</li>
+    <li>Refund the item price (and shipping, if the mistake was ours).</li>
+  </ul>
+
+  <h3>What isn't a defect</h3>
+  <p>3D printing has some normal traits. These are not defects:</p>
+  <ul>
+    <li>Visible layer lines and small surface texture</li>
+    <li>Minor color variation between filament batches or from what you see on screen</li>
+    <li>Small support marks or tiny dimensional differences (typically under 0.5 mm / 0.02 in) unless a tighter tolerance was agreed in writing</li>
+  </ul>
+
+  <h3>Shipping costs</h3>
+  <p>Shipping fees are non-refundable unless the error was ours. Orders damaged in transit should be reported within 7 days, with photos of the item and the packaging.</p>
+
+  <h3>How refunds are paid</h3>
+  <p>Approved refunds go back to your original payment method (for example, through Stripe) within 5 to 10 business days. Your bank may take longer to post it. Local pickup orders paid in cash are refunded in cash.</p>
+
+  <h3>How to request one</h3>
+  <p>Email <a href="mailto:christopherlemon13@gmail.com">christopherlemon13@gmail.com</a> or call <a href="tel:+13163960062">316-396-0062</a>. Include your name, what you ordered, and photos if there is a problem.</p>
+</section>
+
+<section id="warranty">
+  <h2>Warranty</h2>
+
+  <h3>What's covered</h3>
+  <p>We warrant that every item we make will be free from defects in workmanship and materials for <strong>30 days</strong> from the date you receive it. If a covered defect shows up in that time, we will reprint or replace the item, or refund the item price, at our choice.</p>
+
+  <h3>What's not covered</h3>
+  <ul>
+    <li>Heat damage. Common filaments such as PLA can soften and warp at about 140°F (60°C). A hot car or a sunny window is enough. Ask us about PETG, ABS, or ASA for heat-exposed uses.</li>
+    <li>Damage from misuse, dropping, impact, overloading, or use beyond what the item was designed for</li>
+    <li>Modifications, painting, sanding, drilling, or repairs made after delivery</li>
+    <li>Normal wear and tear, scratches, fading from sun exposure, and chemical damage</li>
+    <li>Items assembled or installed incorrectly</li>
+    <li>Normal 3D printing traits listed in the refund policy above</li>
+    <li>Parts you supplied the design for, if the design itself caused the failure</li>
+  </ul>
+
+  <h3>Safety-critical use</h3>
+  <p>3D printed parts are not tested or certified for load-bearing, life-safety, medical, or other safety-critical uses. Plastic parts can fail without warning. Don't use our products where a failure could cause injury or property damage.</p>
+
+  <h3>Firearm accessories</h3>
+  <p>Accessories such as grips, stocks, handguards, and M-LOK accessories are sold as cosmetic and ergonomic add-ons. They are not tested for strength, heat, or recoil, and they are not a substitute for manufacturer-made parts. We do not make serialized firearm parts or receivers. Fit is not guaranteed on every make and model, so confirm compatibility before you order. You are responsible for installing them safely and for having a qualified gunsmith check them if you have any doubt. The 30-day workmanship warranty covers manufacturing defects only and does not cover failure caused by firing, heat, or use.</p>
+
+  <h3>Making a warranty claim</h3>
+  <p>Contact us within the 30-day period with your name, order details, and clear photos of the problem. We may ask you to send the item back so we can inspect it. If your claim is approved, we will cover the replacement or reprint and the return shipping.</p>
+
+  <div class="note">This warranty gives you specific rights. You may have other rights under Kansas or federal law, and nothing here limits rights that cannot be limited by law. Except as stated here, our products are sold as-is, with no other warranties, express or implied, to the extent the law allows.</div>
+</section>
+
+<section id="terms">
+  <h2>Terms of service</h2>
+  <p>These terms apply when you use this website or order from Chris's 3D Shop ("we," "us"). By placing an order or using the site, you agree to them.</p>
+
+  <h3>1. About us</h3>
+  <p>Chris's 3D Shop is a small 3D printing business in Canton, Kansas. Contact: <a href="mailto:christopherlemon13@gmail.com">christopherlemon13@gmail.com</a>, <a href="tel:+13163960062">316-396-0062</a>.</p>
+
+  <h3>2. Eligibility</h3>
+  <p>You must be at least 18 years old, or have a parent or guardian's permission, to order. Orders for firearm accessories require you to be at least 18 and legally allowed to own firearms and related accessories where you live.</p>
+
+  <h3>3. Orders and pricing</h3>
+  <ul>
+    <li>Prices for in-stock items are listed on the site. Custom orders are quoted individually, and the price depends on size, material, print time, and complexity.</li>
+    <li>A custom order is accepted when we confirm your quote and you pay. We may decline or cancel any order, for example if we can't make it well, and we will refund you in full if we do.</li>
+    <li>Prices may change at any time, but a confirmed quote stays the same for that order.</li>
+  </ul>
+
+  <h3>4. Payment</h3>
+  <p>Payments are processed securely through Stripe. We never see or store your full card number. For large custom orders we may ask for a deposit or full payment before printing.</p>
+
+  <h3>5. Pickup and shipping</h3>
+  <ul>
+    <li>Local pickup is available in Canton, Kansas, by arrangement. Pickup details are shared once your order is ready.</li>
+    <li>Shipping is available to the addresses we can reach. Shipping costs are quoted at checkout or in your quote.</li>
+    <li>Production times are estimates, not guarantees. We will let you know if there is a delay.</li>
+    <li>Risk of loss passes to you when the carrier delivers the package or you collect it. If a package is lost in transit, tell us right away and we will help file a claim.</li>
+    <li>Please give a correct address. We are not responsible for orders delivered to an address you gave us in error.</li>
+  </ul>
+
+  <h3>6. Custom designs and your files</h3>
+  <ul>
+    <li>If you send us a design, you promise that you own it or have the right to have it printed. Do not send designs that infringe someone else's copyright, trademark, or patent.</li>
+    <li>You keep ownership of your own designs. We keep ownership of designs we create, and selling you a print does not transfer the design itself unless we agree otherwise in writing.</li>
+    <li>We may take photos of finished prints for our website and social media, but we will not include your name, personal details, or private designs without your permission.</li>
+  </ul>
+
+  <h3>7. Items we won't make</h3>
+  <p>We reserve the right to refuse any job. We do not print:</p>
+  <ul>
+    <li>Complete firearms, firearm frames or receivers, or any part meant to make a firearm untraceable or illegally modified</li>
+    <li>Anything that is illegal to make, own, or sell in Kansas or under federal law</li>
+    <li>Anything intended to harm people or property, or to infringe someone's intellectual property</li>
+  </ul>
+
+  <h3>8. Your responsibility for lawful and safe use</h3>
+  <p>You are responsible for making sure your purchase and use of our products follows all federal, state, and local laws. You are responsible for using our products safely and as intended. This is especially true of firearm accessories and anything that could affect safety.</p>
+
+  <h3>9. Refunds and warranty</h3>
+  <p>Our refund policy and warranty above are part of these terms.</p>
+
+  <h3>10. Limitation of liability</h3>
+  <p>To the fullest extent allowed by law, Chris's 3D Shop is not liable for indirect, incidental, special, or consequential damages, including lost profits, injury, or property damage, arising from the use or misuse of our products or website. Our total liability for any claim will not exceed the amount you paid for the item at issue. Some places don't allow these limits, so they may not apply to you.</p>
+
+  <h3>11. Website use and links</h3>
+  <p>Don't misuse the site, try to break it, or copy our photos, logo, and content without permission. The site links to outside services such as Stripe and Google Forms, and we are not responsible for how those services work or handle your data.</p>
+
+  <h3>12. Privacy</h3>
+  <p>We collect only what we need to fill your order, such as your name, contact details, shipping address, and the details of your order. We use it to make and deliver your order and to talk with you about it. We do not sell your personal information. Payment details are handled by Stripe. Ask us at any time to see or delete the information we hold about you, and we will do so unless we need to keep it for legal or tax reasons.</p>
+
+  <h3>13. Disputes and governing law</h3>
+  <p>These terms are governed by the laws of the State of Kansas. If you have a problem, please contact us first and we will work to make it right. If we can't resolve it, any legal dispute will be handled in the courts of Kansas.</p>
+
+  <h3>14. Changes</h3>
+  <p>We may update these policies from time to time. The version posted on this page when you place your order is the one that applies to it.</p>
+
+  <h3>15. Contact</h3>
+  <p>Questions about any of this? Email <a href="mailto:christopherlemon13@gmail.com">christopherlemon13@gmail.com</a> or call <a href="tel:+13163960062">316-396-0062</a>.</p>
+</section>
+
+</main>
+
+<footer>
+  <p>&copy; 2026 Chris's 3D Shop, Canton, Kansas</p>
+</footer>
+
+</body>
+</html>
