@@ -1,0 +1,8 @@
+.git
+.gitignore
+.assetsignore
+data
+server.js
+package.json
+wrangler.toml
+_worker.js
