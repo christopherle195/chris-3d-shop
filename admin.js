@@ -33,7 +33,7 @@
   }
   var ov, box, me;
   function msg(el, text, bad) { el.textContent = text; el.className = bad ? 'err' : 'ok'; }
-  function show() { box.textContent = ''; for (var i = 0; i < arguments.length; i++) box.appendChild(arguments[i]); }
+  function show() { box.textContent = ''; for (var i = 0; i < arguments.length; i++) { if (arguments[i] != null && arguments[i] !== false) box.appendChild(arguments[i]); } }
   function close() { if (ov) { ov.remove(); ov = null; document.body.style.overflow = ''; } }
 
   function authScreen(setup) {
@@ -43,7 +43,7 @@
       if (setup) body.code = c.i.value;
       api('POST', path, body).then(function () { if (setup) { return api('POST', 'login', { username: u.i.value, password: p.i.value }); } }).then(function () { dash(); }).catch(function (e) { msg(m, e.message, 1); });
     }
-    show(h('h3', {}, setup ? 'First-time setup' : 'Admin login'), h('p', { class: 'muted' }, setup ? 'Create the owner account. You need the setup code you saved in Cloudflare.' : 'Sign in to manage your shop.'),
+    show(h('h3', {}, setup ? 'First-time setup' : 'Admin login'), h('p', { class: 'muted' }, setup ? 'Create the owner account. Use the setup code shown when the server started (also saved in data/setup-code.txt on the server).' : 'Sign in to manage your shop.'),
       setup ? c.w : null, u.w, p.w, m, h('div', { class: 'row' }, h('button', { class: 'pri', onclick: go }, setup ? 'Create owner account' : 'Log in'), h('button', { onclick: close }, 'Close')));
   }
 
@@ -80,7 +80,7 @@
     }
     function save() {
       var out = cards.filter(function (c) { return !c.dead; }).map(function (c) { return c.get(); });
-      api('PUT', 'products', { products: out }).then(function () { msg(m, 'Saved. Your website now shows these products (it can take up to a minute).'); if (window.shopReload) window.shopReload(); }).catch(function (e) { msg(m, e.message, 1); });
+      api('PUT', 'products', { products: out }).then(function () { msg(m, 'Saved. Your website now shows these products.'); if (window.shopReload) window.shopReload(); }).catch(function (e) { msg(m, e.message, 1); });
     }
     w.appendChild(h('p', { class: 'muted' }, 'The price here is only what customers see. What they are charged comes from the Stripe link, so make a new Stripe link when you change a price.'));
     w.appendChild(list);
