@@ -1,0 +1,148 @@
+const E = new TextEncoder();
+const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
+const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
+const ub64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const rnd = (n = 32) => b64(crypto.getRandomValues(new Uint8Array(n))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+const same = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+const UN = /^[a-z0-9_.-]{3,30}$/;
+const COOKIE = 'HttpOnly; Secure; SameSite=Strict; Path=/';
+
+async function pbk(pw, salt) {
+  const k = await crypto.subtle.importKey('raw', E.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, k, 256));
+}
+async function mk(env, u, pw, role) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  await env.SHOP.put('admin:' + u, JSON.stringify({ u, role, salt: b64(salt), hash: await pbk(pw, salt) }));
+}
+async function who(req, env) {
+  const m = /(?:^|;\s*)s=([\w-]+)/.exec(req.headers.get('cookie') || '');
+  if (!m) return null;
+  const u = await env.SHOP.get('sess:' + m[1]);
+  if (!u) return null;
+  const a = await env.SHOP.get('admin:' + u, 'json');
+  return a ? { u: a.u, role: a.role, tok: m[1] } : null;
+}
+const noAdmins = async (env) => (await env.SHOP.list({ prefix: 'admin:', limit: 1 })).keys.length === 0;
+const okPw = (p) => typeof p === 'string' && p.length >= 10 && p.length <= 200;
+
+function clean(list) {
+  if (!Array.isArray(list) || list.length > 100) throw new Error('Bad product list');
+  return list.map((p) => {
+    const name = String(p.name || '').trim().slice(0, 100);
+    const price = Number(p.price);
+    if (!name || !isFinite(price) || price < 0 || price > 100000) throw new Error('Each product needs a name and a valid price');
+    const photo = String(p.photo || ''), stripe = String(p.stripe || '').trim();
+    if (photo && !/^\/api\/img\/[\w-]+$/.test(photo) && !/^https:\/\//.test(photo)) throw new Error('Bad photo');
+    if (stripe && !/^https:\/\/(buy|checkout)\.stripe\.com\/[\w\-./?=&%]*$/.test(stripe)) throw new Error('The Stripe link must start with https://buy.stripe.com/');
+    return { name, price, description: String(p.description || '').slice(0, 600), photo, stripe, active: p.active !== false };
+  });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (!env.SHOP) return J({ error: 'Storage is not set up yet' }, 500);
+    try { return await api(req, env, url); } catch (e) { return J({ error: e.message || 'Error' }, 400); }
+  },
+};
+
+async function api(req, env, url) {
+  const p = url.pathname.slice(5).split('/'), r = p[0], M = req.method;
+  if (M !== 'GET' && M !== 'HEAD') {
+    const o = req.headers.get('origin');
+    if ((o && new URL(o).host !== url.host) || req.headers.get('x-requested-with') !== 'shop') return J({ error: 'Blocked' }, 403);
+  }
+  const body = () => req.json();
+
+  if (r === 'products' && M === 'GET') return J({ products: await env.SHOP.get('products', 'json') });
+  if (r === 'img' && M === 'GET') {
+    const { value, metadata } = await env.SHOP.getWithMetadata('img:' + p[1], 'arrayBuffer');
+    if (!value) return new Response('Not found', { status: 404 });
+    return new Response(value, { headers: { 'content-type': metadata.t, 'cache-control': 'public, max-age=86400' } });
+  }
+  if (r === 'status') return J({ needsSetup: await noAdmins(env) });
+
+  if (r === 'setup' && M === 'POST') {
+    const b = await body();
+    if (!(await noAdmins(env))) return J({ error: 'Already set up' }, 403);
+    if (!env.SETUP_CODE || !same(String(b.code || ''), String(env.SETUP_CODE))) return J({ error: 'Wrong setup code' }, 403);
+    const u = String(b.username || '').toLowerCase();
+    if (!UN.test(u) || !okPw(b.password)) return J({ error: 'Username: 3 to 30 letters or numbers. Password: at least 10 characters.' }, 400);
+    await mk(env, u, b.password, 'owner');
+    return J({ ok: true });
+  }
+
+  if (r === 'login' && M === 'POST') {
+    const fk = 'fail:' + (req.headers.get('cf-connecting-ip') || 'x');
+    const n = Number(await env.SHOP.get(fk)) || 0;
+    if (n >= 10) return J({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
+    const b = await body(), u = String(b.username || '').toLowerCase();
+    const a = UN.test(u) ? await env.SHOP.get('admin:' + u, 'json') : null;
+    const h = await pbk(String(b.password || '').slice(0, 200), a ? ub64(a.salt) : new Uint8Array(16));
+    if (!a || !same(h, a.hash)) {
+      await env.SHOP.put(fk, String(n + 1), { expirationTtl: 900 });
+      return J({ error: 'Wrong username or password' }, 401);
+    }
+    const t = rnd();
+    await env.SHOP.put('sess:' + t, a.u, { expirationTtl: 604800 });
+    return J({ ok: true, username: a.u, role: a.role }, 200, { 'set-cookie': `s=${t}; ${COOKIE}; Max-Age=604800` });
+  }
+
+  const me = await who(req, env);
+  if (r === 'me') return me ? J({ username: me.u, role: me.role }) : J({ error: 'Not signed in' }, 401);
+  if (r === 'logout' && M === 'POST') {
+    if (me) await env.SHOP.delete('sess:' + me.tok);
+    return J({ ok: true }, 200, { 'set-cookie': `s=; ${COOKIE}; Max-Age=0` });
+  }
+  if (!me) return J({ error: 'Not signed in' }, 401);
+
+  if (r === 'products' && M === 'PUT') {
+    const b = await body();
+    await env.SHOP.put('products', JSON.stringify(clean(b.products)));
+    return J({ ok: true });
+  }
+  if (r === 'img' && M === 'POST') {
+    const b = await body(), d = String(b.data || '');
+    const m = d.length < 1500000 && /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(d);
+    if (!m) throw new Error('Photo must be a JPEG, PNG or WebP under about 1 MB');
+    const id = rnd(9);
+    await env.SHOP.put('img:' + id, ub64(m[2]), { metadata: { t: m[1] } });
+    return J({ url: '/api/img/' + id });
+  }
+  if (r === 'password' && M === 'POST') {
+    const b = await body(), a = await env.SHOP.get('admin:' + me.u, 'json');
+    if (!same(await pbk(String(b.current || '').slice(0, 200), ub64(a.salt)), a.hash)) return J({ error: 'Your current password is wrong' }, 403);
+    if (!okPw(b.next)) return J({ error: 'The new password needs at least 10 characters' }, 400);
+    await mk(env, me.u, b.next, a.role);
+    return J({ ok: true });
+  }
+  if (r === 'admins') {
+    if (me.role !== 'owner') return J({ error: 'Only the owner can manage admins' }, 403);
+    if (M === 'GET') {
+      const out = [];
+      for (const k of (await env.SHOP.list({ prefix: 'admin:' })).keys) {
+        const a = await env.SHOP.get(k.name, 'json');
+        if (a) out.push({ username: a.u, role: a.role });
+      }
+      return J({ admins: out });
+    }
+    if (M === 'POST') {
+      const b = await body(), u = String(b.username || '').toLowerCase();
+      if (!UN.test(u) || !okPw(b.password)) return J({ error: 'Username: 3 to 30 letters or numbers. Password: at least 10 characters.' }, 400);
+      if (await env.SHOP.get('admin:' + u)) return J({ error: 'That username is taken' }, 409);
+      await mk(env, u, b.password, 'admin');
+      return J({ ok: true });
+    }
+    if (M === 'DELETE') {
+      const u = decodeURIComponent(p[1] || '');
+      const a = await env.SHOP.get('admin:' + u, 'json');
+      if (!a) return J({ error: 'No such admin' }, 404);
+      if (a.role === 'owner') return J({ error: 'The owner cannot be removed' }, 400);
+      await env.SHOP.delete('admin:' + u);
+      return J({ ok: true });
+    }
+  }
+  return J({ error: 'Not found' }, 404);
+}

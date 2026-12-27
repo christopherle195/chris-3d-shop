@@ -1,0 +1,12 @@
+{
+  "products": [
+    {
+      "name": "Hat holder",
+      "price": 15,
+      "description": "3D printed in our shop. Pick up in Canton or have it shipped.",
+      "photo": "",
+      "stripe": "https://buy.stripe.com/eVqdRb3R703UfQ01dTeAg03",
+      "active": true
+    }
+  ]
+}
