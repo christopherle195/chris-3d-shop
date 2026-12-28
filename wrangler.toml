@@ -12,6 +12,3 @@ run_worker_first = ["/api/*"]
 [[kv_namespaces]]
 binding = "SHOP"
 id = "be23bfb9576048b98ef41b8fcf1613c0"
-
-[ai]
-binding = "AI"
