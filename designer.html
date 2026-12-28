@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Print Designer – Chris’s 3D Shop</title>
+<link rel="icon" type="image/webp" href="/logo.webp">
+<link rel="apple-touch-icon" href="/logo.webp">
+<meta name="description" content="Free AI helper from Chris’s 3D Shop. Describe a part you want to make. The AI designs it and gives you an STL file to 3D print.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090f;--card:#0f1623;--line:#1d2a40;--ink:#f1f5fb;--muted:#98a7bf;--blue:#3b8cff;--cyan:#27d3ff;--grad:linear-gradient(135deg,#3b8cff,#27d3ff);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) radial-gradient(900px 500px at 80% -10%,rgba(59,140,255,.22),transparent 60%);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+a{color:var(--cyan)}
+h1,h2{font-family:"Chakra Petch","Arial Narrow",sans-serif;margin:0;line-height:1.05}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:rgba(7,9,15,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;max-width:1040px;margin:0 auto;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:1.15rem}
+.brand img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+nav{display:flex;gap:18px;align-items:center;font-weight:500;font-size:.95rem;flex-wrap:wrap}
+nav a{text-decoration:none;color:var(--muted)}
+nav a:hover{color:var(--ink)}
+.intro{padding:34px 0 20px}
+.kicker{color:var(--cyan);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem;margin:0 0 8px}
+.intro h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:700}
+.intro h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro p{color:var(--muted);max-width:70ch;margin:12px 0 0}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start;padding-bottom:40px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.chat{height:440px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 4px 10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.98rem}
+.msg.bot{background:#131c2d;border:1px solid var(--line);border-bottom-left-radius:5px;align-self:flex-start}
+.msg.user{background:linear-gradient(135deg,#1c4f9c,#1d6f9c);border-bottom-right-radius:5px;align-self:flex-end}
+.msg.err{background:#2a1418;border:1px solid #5c2630;color:#ffc9d0;align-self:flex-start}
+.typing{color:var(--muted);font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.chip{background:#101a2b;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip:hover{border-color:var(--cyan);color:var(--ink)}
+.ask{display:flex;gap:10px;align-items:flex-end}
+.ask textarea{flex:1;min-height:52px;max-height:160px;resize:vertical;background:#0a101b;border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;padding:11px 12px}
+.ask textarea:focus{border-color:var(--cyan);outline:none}
+.btn{display:inline-block;border:0;border-radius:12px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;text-align:center}
+.btn.main{background:var(--grad);color:#04101f}
+.btn:disabled{opacity:.55;cursor:wait}
+.hint{color:var(--muted);font-size:.82rem;margin:10px 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+aside h2{font-size:1.5rem;margin-bottom:6px}
+.muted{color:var(--muted);font-size:.92rem;margin:0 0 12px}
+.dhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.dhead strong{font-family:"Chakra Petch",sans-serif;font-size:1.2rem;overflow-wrap:anywhere}
+.dhead span{color:var(--muted);font-size:.85rem}
+#dView{width:100%;aspect-ratio:4/3;display:block;border-radius:14px;border:1px solid var(--line);background:radial-gradient(420px 260px at 50% 20%,rgba(39,211,255,.14),transparent 65%),linear-gradient(160deg,#0b1220,#0a0f1b);cursor:grab;touch-action:none}
+#dView:active{cursor:grabbing}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 14px}
+.stats div{background:#0a101b;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stats dt{color:var(--muted);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.stats dd{margin:2px 0 0;font-weight:600}
+#dDl{width:100%}
+.err{background:#2a1418;border:1px solid #5c2630;color:#ffc9d0;border-radius:10px;padding:8px 10px;font-size:.9rem;margin:0 0 12px}
+.small{font-size:.85rem;margin:12px 0 0}
+footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);font-size:.9rem}
+@media (max-width:820px){.grid{grid-template-columns:1fr}.chat{height:360px}aside{order:2}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="/"><img src="logo.webp" alt="">Chris’s 3D Shop</a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/#shop">Shop</a><a href="/#custom">Custom orders</a><a href="/#contact">Contact</a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <p class="kicker">Free AI helper</p>
+    <h1>AI <span>Print Designer</span></h1>
+    <p>Tell the AI what you want to make. It asks a few questions, designs the part, and gives you a 3D file (STL) you can print. You can also send the file to us as a custom order.</p>
+  </section>
+  <div class="grid">
+    <section class="panel" aria-label="Chat with the AI designer">
+      <div id="chat" class="chat" aria-live="polite">
+        <div class="msg bot">Hi! I am the shop’s AI print designer. What do you want to make today? Tell me what the part is for, what it must hold or fit, and the size you have in mind.</div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" type="button" data-text="A phone stand for my desk. My phone is 75 mm wide and 10 mm thick with the case. PLA is fine.">Phone stand</button>
+        <button class="chip" type="button" data-text="A wall hook for a 25 mm broom handle. PLA is fine.">Wall hook</button>
+        <button class="chip" type="button" data-text="A cable clip to hold a 4 mm USB cable on my desk. Make a few of them in one print. PLA.">Cable clip</button>
+        <button class="chip" type="button" data-text="A small planter pot for a succulent, about 80 mm wide, with a drain hole. PLA.">Planter pot</button>
+      </div>
+      <form id="ask" class="ask" autocomplete="off">
+        <label class="sr" for="q">Describe your part</label>
+        <textarea id="q" rows="2" maxlength="1000" placeholder="For example: A bracket to hold a 30 mm shelf, 120 mm wide, with screw holes."></textarea>
+        <button class="btn main" id="send" type="submit">Send</button>
+      </form>
+      <p class="hint">Free to use, up to 30 messages a day. The builder makes simple shapes: boxes, cylinders, cones and spheres, joined or cut. Always check the sizes before you print.</p>
+    </section>
+    <aside class="panel" aria-label="Your design">
+      <h2>Your design</h2>
+      <p id="dEmpty" class="muted">Your STL file shows up here when the AI finishes a design.</p>
+      <div id="dCard" hidden>
+        <div class="dhead"><strong id="dName"></strong><span id="dSize"></span></div>
+        <canvas id="dView" aria-label="3D preview of your design. Drag to turn the model."></canvas>
+        <dl class="stats">
+          <div><dt>Size (mm)</dt><dd id="dDim">–</dd></div>
+          <div><dt>Plastic (PLA)</dt><dd id="dGrams">–</dd></div>
+          <div><dt>Volume</dt><dd id="dVol">–</dd></div>
+          <div><dt>Triangles</dt><dd id="dTris">–</dd></div>
+        </dl>
+        <p id="dErr" class="err" hidden></p>
+        <button id="dDl" class="btn main" type="button">Download STL</button>
+        <p class="muted small">Drag the model to turn it. Want us to print it? <a href="https://docs.google.com/forms/d/e/1FAIpQLSc94T4WXJx8k_kCOFT3MTouD5uyyLfERqV1ad3jyTgYxvBXtQ/viewform" target="_blank" rel="noopener">Start a custom order</a> and send the STL file.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer><div class="wrap">© 2026 Chris’s 3D Shop · <a href="/">chrissshop.online</a> · <a href="/policies.html">Policies</a></div></footer>
+<script src="/stl.js"></script>
+<script src="/designer.js"></script>
+</body>
+</html>
