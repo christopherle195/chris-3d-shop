@@ -97,6 +97,11 @@ td .acts{display:flex;gap:6px;justify-content:flex-end}
 .st-printing{background:#123a52;color:#7fd9ff}
 .st-done{background:#143a2a;color:#7be3a4}
 .st-picked{background:#1e2a40;color:var(--muted)}
+.st-paid{background:#143a2a;color:#7be3a4}
+.st-unpaid{background:#4a1822;color:#ff9aa6}
+.oline{display:grid;grid-template-columns:1fr 58px 78px 1fr 34px;gap:6px;margin-bottom:6px;align-items:center}
+.oline input,.oline select{padding:8px 9px;font-size:.92rem;width:100%}
+#oLines{margin-bottom:8px}
 td.late{color:#ff9aa6;font-weight:600}
 td.late small{font-weight:700;text-transform:uppercase;font-size:.68rem;letter-spacing:.06em}
 /* pricing */
@@ -111,7 +116,7 @@ td.late small{font-weight:700;text-transform:uppercase;font-size:.68rem;letter-s
 @media print{
   @page{margin:0}
   body{background:#fff}
-  .top,.scanbar,.lowbar,.tabs,#tab-inv,#tab-orders,#tab-log,#tab-staff,#tab-pricing,#tab-labels>.card,.overlay,.toast,#auth,.no-print{display:none!important}
+  .top,.scanbar,.lowbar,.tabs,#tab-inv,#tab-orders,#tab-log,#tab-staff,#tab-pricing,#tab-labels>.card,#tab-filament,#tab-customers,#tab-reports,.overlay,.toast,#auth,.no-print{display:none!important}
   .wrap{padding:0;max-width:none}
   #tab-labels{display:block!important}
   .sheet{gap:0;margin:0}
