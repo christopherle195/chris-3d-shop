@@ -34,6 +34,8 @@
         contact: document.getElementById('ofContact').value,
         item: document.getElementById('ofItem').value,
         details: document.getElementById('ofNotes').value,
+        phone: document.getElementById('ofPhone').value,
+        address: document.getElementById('ofAddress').value,
         website: document.getElementById('ofSite').value
       };
       if (file) {
