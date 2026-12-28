@@ -281,6 +281,16 @@
     var id = state.adjId;
     if (window.Labels && id) { closeAdjust(); window.Labels.add(id, 1); }
   });
+  el('adjCopy').addEventListener('click', async function () {
+    var it = state.adjId ? findItem(state.adjId) : null;
+    if (!it) return;
+    try {
+      await navigator.clipboard.writeText(it.code);
+      toast('Code copied: ' + it.code);
+    } catch (e) {
+      toast('Could not copy. The code is ' + it.code, true);
+    }
+  });
 
   document.querySelector('.tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-tab]');
