@@ -1,3 +1,5 @@
+import { notify } from './inventory/notify.js';
+
 const E = new TextEncoder();
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -98,6 +100,7 @@ async function api(req, env, url) {
     await env.INV.put('inv:order:' + id, JSON.stringify(order));
     if (file) await env.INV.put('inv:ofile:' + id, ub64(fileData), { metadata: file });
     await env.SHOP.put(rl, String(n + 1), { expirationTtl: 3600 });
+    await notify(env, 'orders', 'New website order: ' + item + ' from ' + name + ' (' + (phone || contact) + ').');
     return J({ ok: true });
   }
 
@@ -150,6 +153,7 @@ async function api(req, env, url) {
     const order = { id, customer: name, item: itemName, price: amount, due: '', status: 'new', notes, phone: sphone, address: '', source: 'stripe', created: now, updated: now };
     await env.INV.put('inv:order:' + id, JSON.stringify(order));
     await env.SHOP.put(seen, '1', { expirationTtl: 2592000 });
+    await notify(env, 'orders', 'New paid website order: ' + itemName + ' from ' + name + (amount != null ? ' ($' + amount.toFixed(2) + ')' : '') + '.');
     return J({ received: true });
   }
 
