@@ -145,6 +145,7 @@
         await new Promise(function (r) { setTimeout(r, 250); });
       }
       A.toast('Labels sent to the printer.');
+      if (window.Labels && window.Labels.notifySheet) window.Labels.notifySheet();
     } catch (e) {
       setErr(friendly(e));
     } finally {

@@ -24,6 +24,23 @@
     try { return window.Code128.encode(code); } catch (e) { return ''; }
   }
 
+  // Tell the server that labels were made (sends an optional text alert).
+  function notifyLabels(items) {
+    if (!items || !items.length) return;
+    A.api('POST', '/notify/label', { items: items.slice(0, 8) }).catch(function () {});
+  }
+
+  function sheetItems() {
+    var groups = [], seen = {};
+    sheet.forEach(function (en) {
+      var it = A.findItem(en.id);
+      if (!it) return;
+      if (!seen[en.id]) { seen[en.id] = { name: it.name, copies: 0 }; groups.push(seen[en.id]); }
+      seen[en.id].copies++;
+    });
+    return groups;
+  }
+
   function barcodeSvg(code) {
     var NS = 'http://www.w3.org/2000/svg';
     var bits = codeBits(code);
@@ -148,7 +165,10 @@
       dl.title = 'Download this label picture for the NIIMBOT app';
       dl.setAttribute('aria-label', 'Download label picture for ' + it.name);
       dl.addEventListener('click', function () {
-        downloadPng(it, d.w, d.h).then(function () { A.toast('Label picture saved. Import it in the NIIMBOT app.'); });
+        downloadPng(it, d.w, d.h).then(function () {
+          A.toast('Label picture saved. Import it in the NIIMBOT app.');
+          notifyLabels([{ name: it.name, copies: 1 }]);
+        });
       });
       box.appendChild(dl);
       var rm = document.createElement('button');
@@ -238,6 +258,7 @@
     el('lblPrint').addEventListener('click', function () {
       if (!sheet.length) { A.toast('Add some labels first.', true); return; }
       render();
+      notifyLabels(sheetItems());
       window.print();
     });
     el('lblPngAll').addEventListener('click', function () {
@@ -245,6 +266,7 @@
       var d = labelDims();
       var entries = sheet.map(function (en) { return A.findItem(en.id); }).filter(Boolean);
       if (!entries.length) return;
+      notifyLabels(sheetItems());
       var k = 0;
       A.toast('Saving label pictures… Allow multiple downloads if your browser asks.');
       (function next() {
@@ -286,6 +308,7 @@
 
   window.Labels = {
     init: init, add: add, itemsChanged: itemsChanged, shown: shown, downloadPng: downloadPng,
-    buildCanvas: buildLabelCanvas, dims: labelDims, getSheet: function () { return sheet.slice(); }
+    buildCanvas: buildLabelCanvas, dims: labelDims, getSheet: function () { return sheet.slice(); },
+    notifySheet: function () { notifyLabels(sheetItems()); }
   };
 })();

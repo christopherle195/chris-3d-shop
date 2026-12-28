@@ -112,11 +112,12 @@ td.late small{font-weight:700;text-transform:uppercase;font-size:.68rem;letter-s
 .pcbox b{font-size:1.15rem}
 .pcbox.hl{border-color:var(--cyan);background:#0c1a2a}
 .pcbox.hl b{font-size:1.5rem;color:var(--cyan)}
+.alchk{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:.92rem;margin:0}.alchk input{width:18px;height:18px;min-width:0}
 @media (max-width:640px){.two{grid-template-columns:1fr}.acts{flex-wrap:wrap}}
 @media print{
   @page{margin:0}
   body{background:#fff}
-  .top,.scanbar,.lowbar,.tabs,#tab-inv,#tab-orders,#tab-log,#tab-staff,#tab-pricing,#tab-labels>.card,#tab-filament,#tab-customers,#tab-reports,.overlay,.toast,#auth,.no-print{display:none!important}
+  .top,.scanbar,.lowbar,.tabs,#tab-inv,#tab-orders,#tab-log,#tab-staff,#tab-pricing,#tab-labels>.card,#tab-filament,#tab-customers,#tab-reports,#tab-alerts,.overlay,.toast,#auth,.no-print{display:none!important}
   .wrap{padding:0;max-width:none}
   #tab-labels{display:block!important}
   .sheet{gap:0;margin:0}
