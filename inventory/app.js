@@ -62,6 +62,7 @@
     await refreshItems();
     if (window.Labels) window.Labels.init();
     if (window.Staff) window.Staff.init();
+    if (window.Pricing) window.Pricing.init();
   }
 
   async function refreshItems() {
@@ -83,7 +84,7 @@
         '<td class="nm"><div>' + esc(it.name) + '</div>' + (it.notes ? '<div class="note">' + esc(it.notes) + '</div>' : '') + '</td>' +
         '<td class="code">' + esc(it.code) + '</td>' +
         '<td class="qty"><span class="pill' + (out ? ' out' : low ? ' low' : '') + '">' + it.qty + '</span>' + (out ? '<small>Out</small>' : low ? '<small>Low</small>' : '') + '</td>' +
-        '<td>' + (it.low > 0 ? it.low : '—') + '</td>' +
+        '<td>' + (it.low > 0 ? it.low : '\u2014') + '</td>' +
         '<td><div class="acts"><button type="button" class="btn sm" data-act="adj" data-id="' + it.id + '">Adjust</button><button type="button" class="btn sm" data-act="lbl" data-id="' + it.id + '">Label</button><button type="button" class="btn sm" data-act="edit" data-id="' + it.id + '">Edit</button></div></td>' +
         '</tr>';
     }).join('');
@@ -157,7 +158,7 @@
     var id = state.editing;
     var it = findItem(id);
     if (!it) return;
-    if (!confirm('Delete “' + it.name + '” from the inventory? This cannot be undone.')) return;
+    if (!confirm('Delete \u201c' + it.name + '\u201d from the inventory? This cannot be undone.')) return;
     el('itemErr').textContent = '';
     try {
       await api('DELETE', '/items/' + encodeURIComponent(id));
@@ -173,7 +174,7 @@
     if (!it) return;
     state.adjId = id;
     el('adjName').textContent = it.name;
-    el('adjMeta').textContent = 'Code ' + it.code + (it.low > 0 ? ' · Low stock at ' + it.low : '');
+    el('adjMeta').textContent = 'Code ' + it.code + (it.low > 0 ? ' \u00b7 Low stock at ' + it.low : '');
     el('adjQty').textContent = it.qty;
     el('adjSet').value = it.qty;
     el('adjErr').textContent = '';
@@ -206,7 +207,7 @@
 
   // ---- tabs ----
   function showTab(name) {
-    ['inv', 'labels', 'log', 'staff'].forEach(function (t) {
+    ['inv', 'labels', 'pricing', 'log', 'staff'].forEach(function (t) {
       el('tab-' + t).classList.toggle('hidden', t !== name);
       var b = document.querySelector('.tabs button[data-tab="' + t + '"]');
       if (b) b.classList.toggle('on', t === name);
