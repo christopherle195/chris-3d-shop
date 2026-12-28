@@ -78,6 +78,14 @@ footer{margin-top:64px;border-top:1px solid var(--line);padding:28px 0 40px;colo
 .pbody h3{font-size:1.5rem}
 .pbody p{margin:0;color:var(--muted);flex:1}
 .empty{color:var(--muted)}
+.oform{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+.oform label{display:flex;flex-direction:column;gap:5px;font-size:.88rem;color:var(--muted);font-weight:500}
+.oform input,.oform textarea{font:inherit;color:var(--ink);background:#0a101c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.oform textarea{resize:vertical}
+.oform button{font:inherit;cursor:pointer;border:0}
+.oform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.oerr{color:#ff8a97;margin:0;min-height:1.1em;font-size:.9rem}
+.ook{color:#7be3a4;margin:10px 0 0;font-weight:600}
 @media (max-width:760px){.hero{grid-template-columns:1fr;padding:32px 20px}.medal{order:-1;width:200px}}
 </style>
 </head>
@@ -123,7 +131,16 @@ footer{margin-top:64px;border-top:1px solid var(--line);padding:28px 0 40px;colo
       <div class="panel glow">
         <h3>Tell us what you want</h3>
         <p>Fill out a short form and we’ll let you know if we can make it and what it will cost. Prices vary with each custom order, so every job is quoted individually.</p>
-        <div class="btns"><a class="btn main" href="https://docs.google.com/forms/d/e/1FAIpQLSc94T4WXJx8k_kCOFT3MTouD5uyyLfERqV1ad3jyTgYxvBXtQ/viewform" target="_blank" rel="noopener">Start a custom order</a><a class="btn alt" href="tel:+13163960062">Call (316) 396-0062</a></div>
+        <form id="orderForm" class="oform">
+          <label>Your name<input id="ofName" maxlength="100" required autocomplete="name"></label>
+          <label>Email or phone<input id="ofContact" maxlength="120" required placeholder="So we can reply to you"></label>
+          <label>What do you want made?<textarea id="ofItem" rows="3" maxlength="200" required placeholder="Example: a name sign for my desk"></textarea></label>
+          <label>Color, size or other details (optional)<textarea id="ofNotes" rows="2" maxlength="250"></textarea></label>
+          <label class="hp" aria-hidden="true">Website<input id="ofSite" tabindex="-1" autocomplete="off"></label>
+          <p class="oerr" id="ofErr" role="alert"></p>
+          <div class="btns"><button class="btn main" type="submit" id="ofSend">Send my order</button><a class="btn alt" href="tel:+13163960062">Call (316) 396-0062</a></div>
+        </form>
+        <p class="ook" id="ofOk" role="status"></p>
         <p style="margin:14px 0 0;color:var(--cyan);font-weight:600">We reply within 1 business day.</p>
       </div>
       <div class="panel">
@@ -184,5 +201,6 @@ var al=document.getElementById('adminlink');
 if(al)al.addEventListener('click',function(e){e.preventDefault();if(window.openAdmin){openAdmin();return;}var s=document.createElement('script');s.src='/admin.js';s.onload=function(){openAdmin();};s.onerror=function(){al.textContent='Admin is not available here';};document.head.appendChild(s);});
 })();
 </script>
+<script src="/order.js"></script>
 </body>
 </html>
