@@ -111,7 +111,9 @@ function cleanOrder(b) {
   if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error('Due date must be a date.');
   const status = ['new', 'printing', 'done', 'picked'].includes(b.status) ? b.status : 'new';
   const notes = String(b.notes || '').trim().slice(0, 500);
-  return { customer, item, price, due, status, notes };
+  const phone = String(b.phone || '').trim().slice(0, 40);
+  const address = String(b.address || '').trim().slice(0, 200);
+  return { customer, item, price, due, status, notes, phone, address };
 }
 
 async function listOrders(env) {
