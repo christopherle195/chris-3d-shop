@@ -55,8 +55,9 @@
     return svg;
   }
 
-  // Label image at the printer's dots per inch, ready for the NIIMBOT app.
-  function downloadPng(it, w, h) {
+  // Label image at the printer's dots per inch (203 dpi, NIIMBOT D110).
+  // Width runs along the label (feed direction), height runs across the tape.
+  function buildLabelCanvas(it, w, h) {
     var bits = codeBits(it.code);
     var dpi = 203;
     var W = Math.max(120, Math.round(w * dpi));
@@ -98,6 +99,12 @@
     ctx.font = codePx + 'px "Courier New", ui-monospace, monospace';
     ctx.textBaseline = 'bottom';
     ctx.fillText(it.code, W / 2, H - topPad, W - padX * 2);
+    return c;
+  }
+
+  // Save the label picture for the NIIMBOT app.
+  function downloadPng(it, w, h) {
+    var c = buildLabelCanvas(it, w, h);
     var name = 'label-' + String(it.code).replace(/[^A-Za-z0-9._-]/g, '_') + '.png';
     return new Promise(function (resolve) {
       c.toBlob(function (blob) {
@@ -277,5 +284,8 @@
     render();
   }
 
-  window.Labels = { init: init, add: add, itemsChanged: itemsChanged, shown: shown, downloadPng: downloadPng };
+  window.Labels = {
+    init: init, add: add, itemsChanged: itemsChanged, shown: shown, downloadPng: downloadPng,
+    buildCanvas: buildLabelCanvas, dims: labelDims, getSheet: function () { return sheet.slice(); }
+  };
 })();
