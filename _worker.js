@@ -80,9 +80,20 @@ async function api(req, env, url) {
     if (!env.INV) throw new Error('Orders are not set up yet. Call us at (316) 396-0062.');
     const now = new Date().toISOString();
     const id = rnd(9);
-    const notes = 'WEBSITE ORDER \u00b7 ' + contact + (details ? ' \u00b7 ' + details : '');
-    const order = { id, customer: name, item, price: null, due: '', status: 'new', notes, source: 'shop', created: now, updated: now };
+    const fileName = String(b.fileName || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 80);
+    const fileType = String(b.fileType || 'application/octet-stream').trim().slice(0, 100);
+    const fileData = String(b.fileData || '');
+    let file = null;
+    if (fileData) {
+      if (!fileName) throw new Error('The attached file needs a name. Try again.');
+      if (fileData.length > 14000000 || !/^[A-Za-z0-9+/=]+$/.test(fileData)) throw new Error('That file is too big (over 10 MB) or could not be read.');
+      if (/^text\/html|^image\/svg/i.test(fileType)) throw new Error('Please send HTML or SVG files by email: christopherlemon13@gmail.com.');
+      file = { name: fileName, type: fileType, size: Math.round(fileData.length * 3 / 4) };
+    }
+    const notes = 'WEBSITE ORDER \u00b7 ' + contact + (details ? ' \u00b7 ' + details : '') + (file ? ' \u00b7 File: ' + file.name : '');
+    const order = { id, customer: name, item, price: null, due: '', status: 'new', notes, file, source: 'shop', created: now, updated: now };
     await env.INV.put('inv:order:' + id, JSON.stringify(order));
+    if (file) await env.INV.put('inv:ofile:' + id, ub64(fileData), { metadata: file });
     await env.SHOP.put(rl, String(n + 1), { expirationTtl: 3600 });
     return J({ ok: true });
   }
