@@ -50,7 +50,7 @@ export default {
 
 async function api(req, env, url) {
   const p = url.pathname.slice(5).split('/'), r = p[0], M = req.method;
-  if (M !== 'GET' && M !== 'HEAD') {
+  if (M !== 'GET' && M !== 'HEAD' && r !== 'stripe') {
     const o = req.headers.get('origin');
     if ((o && new URL(o).host !== url.host) || req.headers.get('x-requested-with') !== 'shop') return J({ error: 'Blocked' }, 403);
   }
@@ -85,6 +85,57 @@ async function api(req, env, url) {
     await env.INV.put('inv:order:' + id, JSON.stringify(order));
     await env.SHOP.put(rl, String(n + 1), { expirationTtl: 3600 });
     return J({ ok: true });
+  }
+
+  if (r === 'stripe' && M === 'POST') {
+    const raw = await req.text();
+    const secret = env.STRIPE_WEBHOOK_SECRET;
+    if (!secret) return J({ error: 'Stripe is not set up yet' }, 500);
+    const parts = {};
+    for (const kv of (req.headers.get('stripe-signature') || '').split(',')) {
+      const i = kv.indexOf('=');
+      if (i > 0) parts[kv.slice(0, i).trim()] = kv.slice(i + 1).trim();
+    }
+    const t = Number(parts.t), v1 = parts.v1 || '';
+    if (!t || !v1) return J({ error: 'Bad signature' }, 400);
+    if (Math.abs(Date.now() / 1000 - t) > 300) return J({ error: 'Signature too old' }, 400);
+    const key = await crypto.subtle.importKey('raw', E.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const mac = await crypto.subtle.sign('HMAC', key, E.encode(t + '.' + raw));
+    const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (!same(hex, v1)) return J({ error: 'Bad signature' }, 400);
+    let ev;
+    try { ev = JSON.parse(raw); } catch (e) { return J({ error: 'Bad body' }, 400); }
+    if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(ev.type)) return J({ received: true });
+    const s = (ev.data && ev.data.object) || {};
+    if (s.payment_status !== 'paid') return J({ received: true });
+    if (!env.INV) return J({ error: 'Orders are not set up yet' }, 500);
+    const seen = 'sev:' + (ev.id || '');
+    if (!ev.id || await env.SHOP.get(seen)) return J({ received: true });
+    const cd = s.customer_details || {};
+    const name = String(cd.name || '').trim().slice(0, 100) || 'Stripe customer';
+    const contact = String(cd.email || cd.phone || s.customer_email || '').trim().slice(0, 120);
+    let itemName = 'Shop order (Stripe payment)';
+    if (env.STRIPE_SECRET_KEY && s.id) {
+      try {
+        const res = await fetch('https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(s.id) + '/line_items?limit=10', { headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY } });
+        if (res.ok) {
+          const d = await res.json();
+          const names = (d.data || []).map((li) => {
+            const q = li.quantity && li.quantity > 1 ? li.quantity + ' x ' : '';
+            return q + String((li.price && li.price.product && li.price.product.name) || li.description || '').trim();
+          }).filter(Boolean);
+          if (names.length) itemName = names.join(', ').slice(0, 200);
+        }
+      } catch (e) {}
+    }
+    const amount = Number.isFinite(Number(s.amount_total)) ? Number(s.amount_total) / 100 : null;
+    const now = new Date().toISOString();
+    const id = rnd(9);
+    const notes = 'WEBSITE PAYMENT \u00b7 PAID by Stripe' + (contact ? ' \u00b7 ' + contact : '') + (amount != null ? ' \u00b7 $' + amount.toFixed(2) + ' ' + String(s.currency || 'usd').toUpperCase() : '');
+    const order = { id, customer: name, item: itemName, price: amount, due: '', status: 'new', notes, source: 'stripe', created: now, updated: now };
+    await env.INV.put('inv:order:' + id, JSON.stringify(order));
+    await env.SHOP.put(seen, '1', { expirationTtl: 2592000 });
+    return J({ received: true });
   }
 
   if (r === 'setup' && M === 'POST') {
