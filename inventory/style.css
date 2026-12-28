@@ -84,6 +84,7 @@ td .acts{display:flex;gap:6px;justify-content:flex-end}
 .lbl.small .nm{font-size:6pt}
 .lbl.small .cd{font-size:5.5pt}
 .no-print{}
+#pcItem{width:100%;max-width:420px}
 /* low stock banner */
 .lowbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#33240a;border:1px solid #6d5214;color:#ffd98a;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:.9rem}
 .lowchip{display:inline-flex;align-items:center;gap:6px;background:#1c1505;border:1px solid #6d5214;color:#ffd98a;border-radius:999px;padding:4px 10px;font-size:.85rem;cursor:pointer;font-weight:600}
