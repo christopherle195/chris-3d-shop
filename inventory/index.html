@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory – Chris’s 3D Shop</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="auth" class="auth hidden">
+  <div class="card">
+    <h1>Inventory</h1>
+    <p class="muted" id="authHint"></p>
+    <form id="loginForm" class="hidden">
+      <label>Username<input id="loginUser" autocomplete="username" autocapitalize="none" required></label>
+      <label>Password<input id="loginPass" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+    <form id="setupForm" class="hidden">
+      <label>Setup code<input id="setupCode" autocomplete="off" required></label>
+      <label>Your username<input id="setupUser" autocomplete="username" autocapitalize="none" required></label>
+      <label>Your password (at least 8 characters)<input id="setupPass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn primary" type="submit">Create owner account</button>
+    </form>
+    <p class="err" id="authErr"></p>
+  </div>
+</main>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="brand">Chris’s 3D Shop <span>Inventory</span></div>
+    <div class="who"><span id="whoName"></span><button class="link" id="pwOpen">Change password</button><button class="link" id="logoutBtn">Sign out</button></div>
+  </header>
+  <div class="wrap">
+    <div class="scanbar">
+      <span class="tag">Scan</span>
+      <input id="scanInput" placeholder="Scan a barcode, or type a code and press Enter" autocomplete="off" aria-label="Scan barcode">
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-tab="inv" class="on">Inventory</button>
+      <button type="button" data-tab="labels">Labels</button>
+      <button type="button" data-tab="log">Activity</button>
+      <button type="button" data-tab="staff" id="tabStaff" class="hidden">Staff</button>
+    </nav>
+
+    <section id="tab-inv">
+      <div class="toolbar">
+        <input id="search" placeholder="Search items by name or code" aria-label="Search items">
+        <button type="button" class="btn primary" id="addBtn">Add item</button>
+        <a class="btn" href="/api/export.csv" download>Export CSV</a>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Item</th><th>Code</th><th>Qty</th><th>Low at</th><th></th></tr></thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+      <p id="invEmpty" class="empty hidden">No items yet. Click “Add item” to create your first item. Then print a label for it.</p>
+    </section>
+
+    <section id="tab-labels" class="hidden">
+      <div class="card">
+        <h2>Print barcode labels</h2>
+        <p class="muted">Add labels to the sheet. Set the label size to match your labels, then click Print. Keep the print scale at 100%.</p>
+        <div class="row">
+          <label class="grow">Item<select id="lblItem"></select></label>
+          <label>Copies<input id="lblCopies" type="number" min="1" max="100" value="1"></label>
+          <button type="button" class="btn primary" id="lblAdd">Add labels</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label>Label width (in)<input id="lblW" type="number" min="0.5" max="8" step="0.05" value="2"></label>
+          <label>Label height (in)<input id="lblH" type="number" min="0.3" max="6" step="0.05" value="1"></label>
+          <button type="button" class="btn" id="lblPrint">Print labels</button>
+          <button type="button" class="btn" id="lblClear">Clear sheet</button>
+        </div>
+        <p class="hint">In the print window, pick your label printer and your label paper size. Turn off headers and footers if you can.</p>
+      </div>
+      <div id="labelSheet" class="sheet"></div>
+    </section>
+
+    <section id="tab-log" class="hidden">
+      <div class="toolbar">
+        <h2 style="margin:0;flex:1">Recent changes</h2>
+        <button type="button" class="btn" id="logReload">Refresh</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>When</th><th>Who</th><th>Item</th><th>Change</th><th>Now</th><th>Why</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+      <p id="logEmpty" class="empty hidden">No changes yet.</p>
+    </section>
+
+    <section id="tab-staff" class="hidden">
+      <div class="card">
+        <h2>Add employee login</h2>
+        <form id="userForm" class="row">
+          <label class="grow">Username<input id="uName" required minlength="3" maxlength="30" autocapitalize="none" autocomplete="off"></label>
+          <label class="grow">Password (at least 8 characters)<input id="uPass" type="password" required minlength="8" autocomplete="new-password"></label>
+          <button class="btn primary">Add employee</button>
+        </form>
+        <p class="err" id="userErr"></p>
+        <p class="hint">Each employee gets their own login. They can scan, count, print labels and see activity. Only you can add or remove staff and delete items.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Username</th><th>Role</th><th></th></tr></thead>
+          <tbody id="userBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="itemDlg" class="overlay hidden">
+  <form id="itemForm" class="card">
+    <button type="button" class="x" id="itemClose" aria-label="Close">×</button>
+    <h2 id="itemTitle">Add item</h2>
+    <label>Item name<input id="fName" maxlength="100" required></label>
+    <label>Barcode code<input id="fCode" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Leave empty to make one automatically"></label>
+    <p class="hint" id="fCodeHint">Letters, numbers, dots, dashes or underscores. No spaces.</p>
+    <div class="two">
+      <label id="qtyWrap">Starting quantity<input id="fQty" type="number" min="0" step="1" value="0"></label>
+      <label>Low stock alert at<input id="fLow" type="number" min="0" step="1" value="0"></label>
+    </div>
+    <label>Notes (optional)<textarea id="fNotes" rows="2" maxlength="300"></textarea></label>
+    <p class="err" id="itemErr"></p>
+    <div class="row end">
+      <button type="button" class="btn danger hidden" id="itemDel">Delete item</button>
+      <span class="grow"></span>
+      <button type="button" class="btn" id="itemCancel">Cancel</button>
+      <button class="btn primary" type="submit">Save</button>
+    </div>
+  </form>
+</div>
+
+<div id="adjDlg" class="overlay hidden">
+  <div class="card">
+    <button type="button" class="x" id="adjClose" aria-label="Close">×</button>
+    <h2 id="adjName"></h2>
+    <p class="muted" id="adjMeta"></p>
+    <div class="qtybig" id="adjQty">0</div>
+    <div class="row">
+      <button type="button" class="btn big" id="adjMinus">− 1<small>used or sold</small></button>
+      <button type="button" class="btn big" id="adjPlus">+ 1<small>restocked</small></button>
+    </div>
+    <div class="row setrow">
+      <label class="grow">Set count to<input id="adjSet" type="number" min="0" step="1" inputmode="numeric"></label>
+      <button type="button" class="btn" id="adjSetBtn">Save count</button>
+    </div>
+    <p class="err" id="adjErr"></p>
+    <div class="row" style="margin-top:12px"><button type="button" class="btn sm" id="adjLabel">Print label for this item</button></div>
+  </div>
+</div>
+
+<div id="pwDlg" class="overlay hidden">
+  <form id="pwForm" class="card">
+    <button type="button" class="x" id="pwClose" aria-label="Close">×</button>
+    <h2>Change password</h2>
+    <label>Current password<input id="pwCur" type="password" autocomplete="current-password" required></label>
+    <label>New password (at least 8 characters)<input id="pwNew" type="password" autocomplete="new-password" minlength="8" required></label>
+    <p class="err" id="pwErr"></p>
+    <div class="row end"><button type="button" class="btn" id="pwCancel">Cancel</button><button class="btn primary">Save password</button></div>
+  </form>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="code128.js"></script>
+<script src="app.js"></script>
+<script src="labels.js"></script>
+<script src="staff.js"></script>
+</body>
+</html>
