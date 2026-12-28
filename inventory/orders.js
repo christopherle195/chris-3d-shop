@@ -51,7 +51,7 @@
       var late = isOpen(o) && o.due && o.due < t;
       var next = NEXT[o.status];
       return '<tr>' +
-        '<td class="nm"><div>' + esc(o.customer) + '</div>' + (o.notes ? '<div class="note">' + esc(o.notes) + '</div>' : '') + '</td>' +
+        '<td class="nm"><div>' + esc(o.customer) + '</div>' + (o.notes ? '<div class="note">' + esc(o.notes) + '</div>' : '') + (o.file && o.file.name ? '<div class="note"><a href="/api/orders/' + o.id + '/file" download style="color:var(--cyan)">Download ' + esc(o.file.name) + '</a></div>' : '') + '</td>' +
         '<td>' + esc(o.item) + '</td>' +
         '<td class="nowrap' + (late ? ' late' : '') + '">' + (o.due ? esc(o.due) : '\u2014') + (late ? ' <small>Late</small>' : '') + '</td>' +
         '<td class="nowrap">' + (o.price == null ? '\u2014' : '$' + Number(o.price).toFixed(2)) + '</td>' +
