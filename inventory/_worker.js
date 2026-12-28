@@ -1,4 +1,5 @@
 import { extraApi, cleanLines } from './api_extra.js';
+import { cleanPhone, readNotify, publicNotify, sendSms, notify } from './notify.js';
 const E = new TextEncoder();
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -190,6 +191,57 @@ async function api(req, env, url) {
   }
   if (!me) return J({ error: 'Not signed in' }, 401);
 
+  if (r === 'notify' && M === 'GET') {
+    if (me.role !== 'owner') return J({ error: 'Only the owner can see text alerts.' }, 403);
+    return J(await publicNotify(env));
+  }
+
+  if (r === 'notify' && p[1] === 'test' && M === 'POST') {
+    if (me.role !== 'owner') return J({ error: 'Only the owner can send a test text.' }, 403);
+    const s = await readNotify(env);
+    const res = await sendSms(env, "Chris's 3D Shop: test text. Your inventory alerts work.", s.phone, s);
+    if (!res.ok) return J({ error: res.error || 'Could not send the text.' }, 400);
+    return J({ ok: true });
+  }
+
+  if (r === 'notify' && p[1] === 'label' && M === 'POST') {
+    const b = await body();
+    const items = Array.isArray(b.items) ? b.items.slice(0, 8) : [];
+    const parts = [];
+    for (const it of items) {
+      const nm = String((it && it.name) || '').trim().slice(0, 60);
+      const copies = Math.max(1, Math.min(999, Math.floor(Number(it && it.copies) || 1)));
+      if (nm) parts.push(copies + ' x ' + nm);
+    }
+    if (!parts.length) return J({ ok: true, sent: false });
+    const res = await notify(env, 'labels', 'Labels made: ' + parts.join(', ') + '.');
+    return J({ ok: true, sent: !!res.ok, error: res.ok ? '' : (res.error || '') });
+  }
+
+  if (r === 'notify' && p[1] === 'import' && M === 'POST') {
+    const b = await body();
+    const n = Math.max(1, Math.min(100000, Math.floor(Number(b.count) || 0)));
+    if (!n) return J({ ok: true, sent: false });
+    const res = await notify(env, 'items', 'Inventory import: ' + n + ' new item' + (n === 1 ? '' : 's') + ' added.');
+    return J({ ok: true, sent: !!res.ok });
+  }
+
+  if (r === 'notify' && (M === 'PUT' || M === 'POST')) {
+    if (me.role !== 'owner') return J({ error: 'Only the owner can change text alerts.' }, 403);
+    const b = await body();
+    const old = await readNotify(env);
+    if (b.phone !== undefined) old.phone = cleanPhone(b.phone);
+    if (b.enabled !== undefined) old.enabled = !!b.enabled;
+    if (b.orders !== undefined) old.orders = !!b.orders;
+    if (b.items !== undefined) old.items = !!b.items;
+    if (b.labels !== undefined) old.labels = !!b.labels;
+    if (typeof b.key === 'string' && b.key.trim()) old.key = b.key.trim().slice(0, 500);
+    if (b.clearKey) old.key = '';
+    if (b.template !== undefined) old.template = String(b.template || '').trim().slice(0, 100);
+    await env.INV.put(K + 'notify', JSON.stringify(old));
+    return J(await publicNotify(env));
+  }
+
   if (r === 'items' && M === 'GET') return J({ items: await listItems(env) });
 
   if (r === 'items' && !p[1] && M === 'POST') {
@@ -208,6 +260,7 @@ async function api(req, env, url) {
     await env.INV.put(K + 'item:' + item.id, JSON.stringify(item));
     await env.INV.put(K + 'code:' + code, item.id);
     if (qty > 0) await logChange(env, me.u, item, qty, 'Starting count');
+    if (b.silent !== true) await notify(env, 'items', 'New inventory item: ' + item.name + ' (' + qty + ' in stock' + (code ? ', code ' + code : '') + ').');
     return J({ item });
   }
 
