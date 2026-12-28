@@ -85,6 +85,37 @@ function cleanItem(b) {
   return { name, low, notes };
 }
 
+function cleanOrder(b) {
+  const customer = String(b.customer || '').trim().slice(0, 100);
+  if (!customer) throw new Error('Write the customer name.');
+  const item = String(b.item || '').trim().slice(0, 200);
+  if (!item) throw new Error('Write what to print.');
+  let price = null;
+  if (b.price !== undefined && b.price !== null && b.price !== '') {
+    price = Number(b.price);
+    if (!Number.isFinite(price) || price < 0 || price > 1000000) throw new Error('Price must be 0 or more.');
+    price = Math.round(price * 100) / 100;
+  }
+  const due = String(b.due || '').trim();
+  if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw new Error('Due date must be a date.');
+  const status = ['new', 'printing', 'done', 'picked'].includes(b.status) ? b.status : 'new';
+  const notes = String(b.notes || '').trim().slice(0, 500);
+  return { customer, item, price, due, status, notes };
+}
+
+async function listOrders(env) {
+  const out = [];
+  let cursor;
+  do {
+    const r = await env.INV.list({ prefix: K + 'order:', cursor });
+    const vals = await Promise.all(r.keys.map((k) => env.INV.get(k.name, 'json')));
+    for (const v of vals) if (v) out.push(v);
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
+  out.sort((a, b) => (a.due || '9999-12-31').localeCompare(b.due || '9999-12-31') || a.created.localeCompare(b.created));
+  return out;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -213,6 +244,34 @@ async function api(req, env, url) {
       await logChange(env, me.u, it, delta, reason);
     }
     return J({ item: it });
+  }
+
+  if (r === 'orders' && M === 'GET') return J({ orders: await listOrders(env) });
+
+  if (r === 'orders' && !p[1] && M === 'POST') {
+    const c = cleanOrder(await body());
+    const now = new Date().toISOString();
+    const order = { id: rnd(9), ...c, created: now, updated: now };
+    await env.INV.put(K + 'order:' + order.id, JSON.stringify(order));
+    return J({ order });
+  }
+
+  if (r === 'orders' && p[1] && M === 'PUT') {
+    const id = p[1], o = await env.INV.get(K + 'order:' + id, 'json');
+    if (!o) return J({ error: 'Order not found.' }, 404);
+    const c = cleanOrder(await body());
+    Object.assign(o, c);
+    o.updated = new Date().toISOString();
+    await env.INV.put(K + 'order:' + id, JSON.stringify(o));
+    return J({ order: o });
+  }
+
+  if (r === 'orders' && p[1] && M === 'DELETE') {
+    if (me.role !== 'owner') return J({ error: 'Only the owner can delete orders.' }, 403);
+    const id = p[1], o = await env.INV.get(K + 'order:' + id, 'json');
+    if (!o) return J({ error: 'Order not found.' }, 404);
+    await env.INV.delete(K + 'order:' + id);
+    return J({ ok: true });
   }
 
   if (r === 'log' && M === 'GET') {
