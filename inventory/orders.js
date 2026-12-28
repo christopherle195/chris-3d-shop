@@ -51,19 +51,63 @@
       var late = isOpen(o) && o.due && o.due < t;
       var next = NEXT[o.status];
       var reach = [o.phone ? 'Phone: ' + o.phone : '', o.address ? 'Address: ' + o.address : ''].filter(Boolean).join(' \u00b7 ');
+      var pay = o.price == null ? '' : (o.paid ? ' <span class="st st-paid">Paid</span>' : ' <span class="st st-unpaid">Unpaid</span>');
       return '<tr>' +
         '<td class="nm"><div>' + esc(o.customer) + '</div>' + (o.notes ? '<div class="note">' + esc(o.notes) + '</div>' : '') + (reach ? '<div class="note">' + esc(reach) + '</div>' : '') + (o.file && o.file.name ? '<div class="note"><a href="/api/orders/' + o.id + '/file" download style="color:var(--cyan)">Download ' + esc(o.file.name) + '</a></div>' : '') + '</td>' +
         '<td>' + esc(o.item) + '</td>' +
         '<td class="nowrap' + (late ? ' late' : '') + '">' + (o.due ? esc(o.due) : '\u2014') + (late ? ' <small>Late</small>' : '') + '</td>' +
         '<td class="nowrap">' + (o.price == null ? '\u2014' : '$' + Number(o.price).toFixed(2)) + '</td>' +
-        '<td><span class="st st-' + o.status + '">' + STATUS_LABEL[o.status] + '</span></td>' +
-        '<td><div class="acts">' + (next ? '<button type="button" class="btn sm" data-act="next" data-id="' + o.id + '">' + NEXT_LABEL[o.status] + '</button>' : '') + '<button type="button" class="btn sm" data-act="invoice" data-id="' + o.id + '">Invoice</button>' + '<button type="button" class="btn sm" data-act="edit" data-id="' + o.id + '">Edit</button></div></td>' +
+        '<td class="nowrap"><span class="st st-' + o.status + '">' + STATUS_LABEL[o.status] + '</span>' + pay + '</td>' +
+        '<td><div class="acts">' + (next ? '<button type="button" class="btn sm" data-act="next" data-id="' + o.id + '">' + NEXT_LABEL[o.status] + '</button>' : '') + '<button type="button" class="btn sm" data-act="invoice" data-id="' + o.id + '">Invoice</button>' + (!isOpen(o) ? '<button type="button" class="btn sm" data-act="copy" data-id="' + o.id + '">Reorder</button>' : '') + '<button type="button" class="btn sm" data-act="edit" data-id="' + o.id + '">Edit</button></div></td>' +
         '</tr>';
     }).join('');
     var empty = state.orders.length === 0;
     el('orderEmpty').textContent = empty ? 'No orders yet. Click \u201cAdd order\u201d when a customer asks for a print.' : 'No orders match your search or filter.';
     el('orderEmpty').classList.toggle('hidden', list.length > 0);
     el('tab-orders').querySelector('.tablewrap').classList.toggle('hidden', list.length === 0);
+  }
+
+  // ---- order dialog: item lines, paid fields, customer pick ----
+  function addLine(l) {
+    var d = document.createElement('div');
+    d.className = 'oline';
+    var opts = A.state.items.map(function (it) { return '<option value="' + it.id + '">' + esc(it.name) + '</option>'; }).join('');
+    d.innerHTML = '<input class="ln" maxlength="120" placeholder="Item name" value="' + esc(l && l.name || '') + '" aria-label="Item name">' +
+      '<input class="lq" type="number" min="1" step="1" value="' + (l && l.qty || 1) + '" aria-label="Quantity" title="Quantity">' +
+      '<input class="lp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$" value="' + (l && l.price != null ? l.price : '') + '" aria-label="Price each" title="Price each">' +
+      '<select class="ls" aria-label="Take from stock"><option value="">No stock item</option>' + opts + '</select>' +
+      '<button type="button" class="btn sm danger lr" aria-label="Remove item">\u00d7</button>';
+    if (l && l.itemId) d.querySelector('.ls').value = l.itemId;
+    el('oLines').appendChild(d);
+  }
+
+  function readLines() {
+    var out = [];
+    Array.prototype.forEach.call(el('oLines').querySelectorAll('.oline'), function (d) {
+      var name = d.querySelector('.ln').value.trim();
+      if (!name) return;
+      var qty = Math.max(1, Math.floor(Number(d.querySelector('.lq').value) || 1));
+      var pv = d.querySelector('.lp').value;
+      out.push({ name: name, qty: qty, price: pv === '' ? null : Number(pv), itemId: d.querySelector('.ls').value });
+    });
+    return out;
+  }
+
+  function sumLines(lines) {
+    if (!lines.length) return null;
+    if (lines.every(function (l) { return l.price == null; })) return null;
+    return Math.round(lines.reduce(function (s, l) { return s + (l.price || 0) * l.qty; }, 0) * 100) / 100;
+  }
+
+  function fillCustomers() {
+    var list = el('oCustomerList');
+    if (!list) return;
+    var seen = {}, names = [];
+    state.orders.forEach(function (o) {
+      var k = String(o.customer || '').toLowerCase();
+      if (k && !seen[k]) { seen[k] = 1; names.push(o.customer); }
+    });
+    list.innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
   }
 
   function openDlg(id) {
@@ -73,14 +117,19 @@
     el('orderErr').textContent = '';
     el('orderTitle').textContent = o ? 'Edit order' : 'Add order';
     el('orderDel').classList.toggle('hidden', !o || !A.state.me || A.state.me.role !== 'owner');
+    fillCustomers();
     el('oCustomer').value = o ? o.customer : '';
-    el('oItem').value = o ? o.item : '';
-    el('oPrice').value = o && o.price != null ? o.price : '';
     el('oDue').value = o && o.due ? o.due : '';
     el('oStatus').value = o ? o.status : 'new';
     el('oNotes').value = o ? (o.notes || '') : '';
     el('oPhone').value = o ? (o.phone || '') : '';
     el('oAddress').value = o ? (o.address || '') : '';
+    el('oPaid').value = o && o.paid ? '1' : '';
+    el('oPay').value = o && o.payMethod ? o.payMethod : '';
+    el('oLines').innerHTML = '';
+    if (o && o.lines && o.lines.length) o.lines.forEach(function (l) { addLine(l); });
+    else if (o) addLine({ name: o.item, qty: 1, price: o.price });
+    else addLine({});
     el('orderDlg').classList.remove('hidden');
     el('oCustomer').focus();
   }
@@ -91,21 +140,82 @@
     A.focusScan();
   }
 
+  function newFor(data) {
+    A.showTab('orders');
+    openDlg(null);
+    if (!data) return;
+    el('oCustomer').value = data.customer || '';
+    el('oPhone').value = data.phone || '';
+    el('oAddress').value = data.address || '';
+    if (data.notes) el('oNotes').value = data.notes;
+    if (data.lines && data.lines.length) {
+      el('oLines').innerHTML = '';
+      data.lines.forEach(function (l) { addLine({ name: l.name, qty: l.qty, price: l.price }); });
+    }
+    el('oCustomer').focus();
+  }
+
+  function bodyOf(o, extra) {
+    return Object.assign({
+      customer: o.customer, item: o.item, price: o.price, due: o.due, notes: o.notes,
+      phone: o.phone || '', address: o.address || '', lines: o.lines || [], status: o.status,
+      paid: !!o.paid, payMethod: o.payMethod || '', paidAt: o.paidAt || '', stockDone: !!o.stockDone
+    }, extra || {});
+  }
+
+  // Take linked stock items off the shelf. Puts back what it took if one fails.
+  async function takeStock(lines, customer) {
+    var took = [];
+    try {
+      for (var i = 0; i < lines.length; i++) {
+        var l = lines[i];
+        if (!l.itemId) continue;
+        var it = A.findItem(l.itemId);
+        if (!it) continue;
+        await A.api('POST', '/items/' + encodeURIComponent(l.itemId) + '/adjust', { delta: -l.qty, reason: 'Order: ' + customer });
+        took.push(l);
+      }
+    } catch (err) {
+      for (var j = 0; j < took.length; j++) {
+        try { await A.api('POST', '/items/' + encodeURIComponent(took[j].itemId) + '/adjust', { delta: took[j].qty, reason: 'Order undo' }); } catch (e2) {}
+      }
+      throw err;
+    }
+    if (took.length) await A.refreshItems();
+    return took.length > 0;
+  }
+
   async function save(e) {
     e.preventDefault();
+    el('orderErr').textContent = '';
     var id = state.editing;
+    var old = id ? find(id) : null;
+    var lines = readLines();
+    if (!lines.length) { el('orderErr').textContent = 'Add at least one item.'; return; }
+    var status = el('oStatus').value;
+    var paid = el('oPaid').value === '1';
     var body = {
       customer: el('oCustomer').value,
-      item: el('oItem').value,
-      price: el('oPrice').value === '' ? null : Number(el('oPrice').value),
+      item: lines.map(function (l) { return l.name + (l.qty > 1 ? ' x' + l.qty : ''); }).join(', '),
+      price: sumLines(lines),
       due: el('oDue').value,
-      status: el('oStatus').value,
+      status: status,
       notes: el('oNotes').value,
       phone: el('oPhone').value.trim(),
-      address: el('oAddress').value.trim()
+      address: el('oAddress').value.trim(),
+      lines: lines,
+      paid: paid,
+      payMethod: paid ? el('oPay').value : '',
+      paidAt: paid ? ((old && old.paid && old.paidAt) || new Date().toISOString()) : '',
+      stockDone: old ? !!old.stockDone : false
     };
-    el('orderErr').textContent = '';
+    if (!body.customer.trim()) { el('orderErr').textContent = 'Write the customer name.'; return; }
     try {
+      var needStock = (status === 'done' || status === 'picked') && !body.stockDone;
+      if (needStock) {
+        var took = await takeStock(lines, body.customer);
+        if (took) body.stockDone = true;
+      }
       if (id) await A.api('PUT', '/orders/' + encodeURIComponent(id), body);
       else await A.api('POST', '/orders', body);
       closeDlg();
@@ -132,79 +242,63 @@
     if (!o || !NEXT[o.status]) return;
     var ns = NEXT[o.status];
     try {
-      await A.api('PUT', '/orders/' + encodeURIComponent(id), {
-        customer: o.customer, item: o.item, price: o.price, due: o.due, notes: o.notes, phone: o.phone || '', address: o.address || '', status: ns
-      });
+      var extra = { status: ns };
+      var lines = o.lines && o.lines.length ? o.lines : [{ name: o.item, qty: 1, itemId: '' }];
+      if (ns === 'done' && !o.stockDone) {
+        var took = await takeStock(lines, o.customer);
+        if (took) extra.stockDone = true;
+      }
+      await A.api('PUT', '/orders/' + encodeURIComponent(id), bodyOf(o, extra));
       await refresh();
       A.toast(o.customer + ': ' + STATUS_LABEL[ns] + '.');
     } catch (err) { A.toast(err.message, true); }
   }
 
-  function openInvoice(id) {
+  async function markPaid(id) {
     var o = find(id);
     if (!o) return;
-    var created = o.created ? new Date(o.created) : new Date();
-    var dateStr = isNaN(created.getTime()) ? today() : created.toLocaleDateString();
-    var tag = (o.created || today()).slice(0, 10).replace(/-/g, '');
-    var invNo = 'INV-' + tag + '-' + String(o.id || '').slice(-4).toUpperCase();
-    var price = o.price == null ? null : Number(o.price);
-    var notes = String(o.notes || '');
-    if (/^WEBSITE (ORDER|PAYMENT)/.test(notes)) notes = notes.replace(/^WEBSITE (ORDER|PAYMENT)\s*\u00b7\s*/, '').split(' \u00b7 ').join('\n');
-    var logo = location.origin + '/logo.webp';
-    var css = 'body{margin:0;background:#eef1f6;color:#111;font-family:Arial,Helvetica,sans-serif;line-height:1.5}' +
-      '.page{max-width:720px;margin:18px auto;background:#fff;padding:34px 38px;border-radius:8px;box-shadow:0 2px 14px rgba(0,0,0,.08)}' +
-      '.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:3px solid #0a66ff;padding-bottom:16px}' +
-      '.brand{display:flex;align-items:center;gap:12px}.brand img{width:64px;height:64px;border-radius:50%}.brand b{font-size:20px;display:block}' +
-      '.brand small,.meta{color:#555;font-size:12px}.meta{text-align:right}' +
-      'h1{font-size:26px;margin:22px 0 4px;letter-spacing:.04em}' +
-      '.row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:18px}' +
-      '.box b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#666;margin-bottom:2px}' +
-      'table{width:100%;border-collapse:collapse;margin-top:22px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #dde3ee;vertical-align:top}' +
-      'th{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#666}td.num,th.num{text-align:right;white-space:nowrap}' +
-      '.total{display:flex;justify-content:flex-end;gap:26px;margin-top:14px;font-size:18px;font-weight:700}' +
-      '.notes{margin-top:18px;padding:12px 14px;background:#f5f7fb;border-radius:6px;font-size:14px;white-space:pre-line}' +
-      '.foot{margin-top:26px;color:#555;font-size:13px}' +
-      '.pb{max-width:720px;margin:0 auto 18px;display:flex;justify-content:flex-end;gap:12px;padding:0 12px}' +
-      '.pb button{background:#0a66ff;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer}' +
-      '.pb a{color:#0a66ff;margin-right:auto;align-self:center;font-size:14px;text-decoration:none}' +
-      '@media print{body{background:#fff}.page{margin:0;box-shadow:none;max-width:none;padding:0}.pb{display:none}}';
-    var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>Invoice ' + esc(invNo) + '</title><style>' + css + '</style></head><body>' +
-      '<div class="pb"><a href="javascript:window.close()">Close</a><button onclick="window.print()">Print or save as PDF</button></div>' +
-      '<div class="page"><div class="top"><div class="brand"><img src="' + esc(logo) + '" alt=""><div><b>Chris\u2019s 3D Shop</b>' +
-      '<small>Canton, Kansas<br>(316) 396-0062 \u00b7 christopherlemon13@gmail.com</small></div></div>' +
-      '<div class="meta">Invoice<br><b>#' + esc(invNo) + '</b></div></div>' +
-      '<h1>INVOICE</h1><div class="row">' +
-      '<div class="box"><b>Bill to</b>' + esc(o.customer) + '</div>' +
-      (o.phone ? '<div class="box"><b>Phone</b>' + esc(o.phone) + '</div>' : '') +
-      (o.address ? '<div class="box"><b>Address</b><span style="white-space:pre-line">' + esc(o.address) + '</span></div>' : '') +
-      '<div class="box"><b>Invoice date</b>' + esc(dateStr) + '</div>' +
-      (o.due ? '<div class="box"><b>Due</b>' + esc(o.due) + '</div>' : '') +
-      '</div><table><thead><tr><th>Item</th><th class="num">Price</th></tr></thead><tbody><tr>' +
-      '<td>' + esc(o.item) + '</td><td class="num">' + (price == null ? 'To be quoted' : '$' + price.toFixed(2)) + '</td></tr></tbody></table>' +
-      (notes ? '<div class="notes">' + esc(notes) + '</div>' : '') +
-      '<div class="total"><span>Total</span><span>' + (price == null ? 'To be quoted' : '$' + price.toFixed(2)) + '</span></div>' +
-      '<div class="foot">Thank you for your business! Pay at pickup, or use the payment link we send you. Questions? Call or text (316) 396-0062.</div>' +
-      '</div></body></html>';
-    var w = window.open('', '_blank');
-    if (!w) { A.toast('Allow pop-ups to open the invoice.', true); return; }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
+    await A.api('PUT', '/orders/' + encodeURIComponent(id), bodyOf(o, { paid: true, payMethod: o.payMethod || 'cash', paidAt: new Date().toISOString() }));
+    await refresh();
+    A.toast(o.customer + ': marked paid.');
   }
 
   function init() {
     if (inited) return;
     inited = true;
-    if (!el('oPhone')) {
-      var notesWrap = el('oNotes').parentNode;
-      var l1 = document.createElement('label');
-      l1.innerHTML = 'Phone (optional)<input id="oPhone" maxlength="40" inputmode="tel">';
-      var l2 = document.createElement('label');
-      l2.innerHTML = 'Address (optional)<textarea id="oAddress" rows="2" maxlength="200"></textarea>';
-      notesWrap.parentNode.insertBefore(l1, notesWrap);
-      notesWrap.parentNode.insertBefore(l2, notesWrap);
-    }
+    el('oItem').parentNode.classList.add('hidden');
+    el('oPrice').parentNode.classList.add('hidden');
+    var priceRow = el('oPrice').closest('.two');
+    var lw = document.createElement('div');
+    lw.innerHTML = '<label style="margin-bottom:4px">Items in this order</label><div id="oLines"></div><div class="row"><button type="button" class="btn sm" id="oLineAdd">+ Add item</button><span class="hint" style="margin:0">Pick a stock item to take it off the shelf when the order is done.</span></div>';
+    priceRow.parentNode.insertBefore(lw, priceRow);
+    var dl = document.createElement('datalist');
+    dl.id = 'oCustomerList';
+    document.body.appendChild(dl);
+    el('oCustomer').setAttribute('list', 'oCustomerList');
+    var nw = el('oNotes').parentNode;
+    var l1 = document.createElement('label');
+    l1.innerHTML = 'Phone (optional)<input id="oPhone" maxlength="40" inputmode="tel">';
+    var l2 = document.createElement('label');
+    l2.innerHTML = 'Address (optional)<textarea id="oAddress" rows="2" maxlength="200"></textarea>';
+    nw.parentNode.insertBefore(l1, nw);
+    nw.parentNode.insertBefore(l2, nw);
+    var pw = document.createElement('div');
+    pw.className = 'two';
+    pw.innerHTML = '<label>Paid<select id="oPaid"><option value="">Unpaid</option><option value="1">Paid</option></select></label><label>Paid by<select id="oPay"><option value="">\u2014</option><option value="cash">Cash</option><option value="card">Card</option><option value="stripe">Stripe</option><option value="other">Other</option></select></label>';
+    nw.parentNode.insertBefore(pw, nw);
+    el('oLineAdd').addEventListener('click', function () { addLine({}); el('oLines').lastChild.querySelector('.ln').focus(); });
+    el('oLines').addEventListener('click', function (e) {
+      var b = e.target.closest('.lr');
+      if (b) b.parentNode.remove();
+    });
+    el('oCustomer').addEventListener('change', function () {
+      var name = el('oCustomer').value.trim().toLowerCase(), hit = null;
+      if (!name) return;
+      state.orders.forEach(function (o) { if (String(o.customer || '').toLowerCase() === name) hit = o; });
+      if (!hit) return;
+      if (!el('oPhone').value.trim() && hit.phone) el('oPhone').value = hit.phone;
+      if (!el('oAddress').value.trim() && hit.address) el('oAddress').value = hit.address;
+    });
     el('orderAdd').addEventListener('click', function () { openDlg(null); });
     el('orderBody').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-act]');
@@ -212,7 +306,11 @@
       var id = b.getAttribute('data-id');
       var act = b.getAttribute('data-act');
       if (act === 'next') advance(id);
-      else if (act === 'invoice') openInvoice(id);
+      else if (act === 'invoice') { var o = find(id); if (o && window.Invoice) window.Invoice.open(o); }
+      else if (act === 'copy') {
+        var c = find(id);
+        if (c) newFor({ customer: c.customer, phone: c.phone, address: c.address, notes: c.notes, lines: c.lines && c.lines.length ? c.lines : [{ name: c.item, qty: 1, price: c.price }] });
+      }
       else openDlg(id);
     });
     el('orderSearch').addEventListener('input', function () { state.search = el('orderSearch').value; render(); });
@@ -224,5 +322,5 @@
     el('orderDlg').addEventListener('click', function (e) { if (e.target === el('orderDlg')) closeDlg(); });
   }
 
-  window.Orders = { init: init, refresh: refresh, shown: refresh };
+  window.Orders = { init: init, refresh: refresh, shown: refresh, markPaid: markPaid, newFor: newFor };
 })();
