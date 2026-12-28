@@ -39,6 +39,7 @@
     <nav class="tabs" aria-label="Sections">
       <button type="button" data-tab="inv" class="on">Inventory</button>
       <button type="button" data-tab="labels">Labels</button>
+      <button type="button" data-tab="pricing">Pricing</button>
       <button type="button" data-tab="log">Activity</button>
       <button type="button" data-tab="staff" id="tabStaff" class="hidden">Staff</button>
     </nav>
@@ -102,6 +103,49 @@
         <p class="hint">Other way: pick your label size, then tap PNG on a label. Save the picture on your phone and import it in the NIIMBOT app as a picture. You can also tap “Copy code” on an item and use the Barcode tool in the NIIMBOT app.</p>
       </div>
       <div id="labelSheet" class="sheet"></div>
+    </section>
+
+    <section id="tab-pricing" class="hidden">
+      <div class="card">
+        <h2>3D print price calculator</h2>
+        <p class="muted">Upload a print file to fill in the weight and time, or type the numbers yourself. You can change any number after the file loads.</p>
+        <label>Upload a file (optional)<input id="pcFile" type="file" accept=".stl,.obj,.3mf,.gcode,.gco"></label>
+        <p class="hint" id="pcFileInfo"></p>
+        <p class="err" id="pcErr"></p>
+        <div class="two" style="margin-top:12px">
+          <label>Filament<select id="pcMat">
+            <option value="1.24">PLA</option>
+            <option value="1.27">PETG</option>
+            <option value="1.04">ABS</option>
+            <option value="1.07">ASA</option>
+            <option value="1.21">TPU</option>
+            <option value="1.14">Nylon</option>
+          </select></label>
+          <label>Filament price ($ per kg)<input id="pcFil" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        </div>
+        <div class="two" style="margin-top:12px">
+          <label>Filament used (grams)<input id="pcGrams" type="number" min="0" step="0.1" inputmode="decimal"></label>
+          <label>Print time (hours)<input id="pcHours" type="number" min="0" step="0.05" inputmode="decimal"></label>
+        </div>
+        <div class="two" style="margin-top:12px">
+          <label>Profit margin (%)<input id="pcMargin" type="number" min="0" max="95" step="1" inputmode="decimal"></label>
+          <label>Number of prints<input id="pcQty" type="number" min="1" step="1" inputmode="numeric"></label>
+        </div>
+        <details class="hint" style="margin-top:10px"><summary>More settings: infill, wall thickness, waste, machine, labor, packaging</summary>
+          <div class="two" style="margin-top:10px">
+            <label>Infill for file estimate (%)<input id="pcInfill" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
+            <label>Wall thickness for file estimate (mm)<input id="pcWall" type="number" min="0.4" max="5" step="0.1" inputmode="decimal"></label>
+            <label>Filament flow for time estimate (mm³ per second)<input id="pcFlow" type="number" min="1" max="30" step="0.5" inputmode="decimal"></label>
+            <label>Extra filament for purge and failed prints (%)<input id="pcWaste" type="number" min="0" max="100" step="1" inputmode="decimal"></label>
+            <label>Machine cost ($ per hour)<input id="pcRate" type="number" min="0" step="0.01" inputmode="decimal"></label>
+            <label>Packaging and other ($ per print)<input id="pcExtra" type="number" min="0" step="0.01" inputmode="decimal"></label>
+            <label>Labor (minutes per print)<input id="pcMin" type="number" min="0" step="1" inputmode="decimal"></label>
+            <label>Labor rate ($ per hour)<input id="pcLabor" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          </div>
+        </details>
+        <div class="pcgrid" id="pcOut"></div>
+        <p class="hint" id="pcNote"></p>
+      </div>
     </section>
 
     <section id="tab-log" class="hidden">
@@ -198,5 +242,7 @@
 <script src="labels.js"></script>
 <script src="bluetooth.js"></script>
 <script src="staff.js"></script>
+<script src="mesh.js"></script>
+<script src="pricing.js"></script>
 </body>
 </html>
