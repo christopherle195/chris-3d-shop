@@ -1,9 +1,10 @@
 // 3D print price calculator: works by hand or from an uploaded file.
 (function () {
   'use strict';
-  var A = window.App, el = A.el;
+  var A = window.App, el = A.el, esc = A.esc;
   var inited = false;
   var loaded = null;
+  var selPrice = null, selName = '', lastSig = '';
   var FIELDS = {
     pcMat: '1.24', pcFil: '20', pcGrams: '50', pcHours: '2', pcMargin: '50', pcQty: '1',
     pcInfill: '20', pcWall: '1.2', pcFlow: '7', pcWaste: '5', pcRate: '0.40', pcExtra: '0', pcMin: '5', pcLabor: '15'
@@ -12,6 +13,37 @@
 
   function num(id) { var v = parseFloat(el(id).value); return isFinite(v) ? v : 0; }
   function money(v) { return '$' + v.toFixed(2); }
+  function onItem() {
+    var id = el('pcItem').value;
+    var it = id ? A.findItem(id) : null;
+    lastSig = it ? [it.id, it.grams, it.hours, it.price].join('|') : '';
+    selPrice = it && it.price != null ? it.price : null;
+    selName = it ? it.name : '';
+    if (it) {
+      if (it.grams != null) el('pcGrams').value = it.grams;
+      if (it.hours != null) el('pcHours').value = it.hours;
+    }
+    calc();
+  }
+
+  function itemsChanged() {
+    if (!inited) return;
+    var sel = el('pcItem');
+    var cur = sel.value;
+    var list = A.state.items.filter(function (it) { return it.grams != null || it.hours != null || it.price != null; });
+    sel.innerHTML = '<option value="">No item — use the numbers below</option>' + list.map(function (it) {
+      return '<option value="' + it.id + '">' + esc(it.name) + '</option>';
+    }).join('');
+    sel.value = cur;
+    if (sel.value !== cur) sel.value = '';
+    var it = sel.value ? A.findItem(sel.value) : null;
+    var sig = it ? [it.id, it.grams, it.hours, it.price].join('|') : '';
+    if (sig !== lastSig) { onItem(); return; }
+    selPrice = it && it.price != null ? it.price : null;
+    selName = it ? it.name : '';
+    calc();
+  }
+
   function dur(sec) {
     var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
     if (m === 60) { h++; m = 0; }
@@ -72,16 +104,26 @@
     var price = cost / (1 - margin / 100);
     var profit = price - cost;
     function box(k, v, hl) { return '<div class="pcbox' + (hl ? ' hl' : '') + '"><span>' + k + '</span><b>' + v + '</b></div>'; }
-    out.innerHTML =
+    var html =
       box('Material', money(mat)) +
       box('Machine time', money(mach)) +
       box('Labor', money(lab)) +
       box('Packaging and other', money(extra)) +
       box('Cost each', money(cost)) +
-      box('Sell price each', money(price), true) +
-      box('Profit each', money(profit)) +
-      box('Total for ' + qty + ' print' + (qty === 1 ? '' : 's'), money(price * qty));
-    note.textContent = 'Cost each: ' + money(cost) + '. Sell each print for ' + money(price) + ' to get a ' + margin + '% profit margin.';
+      box('Sell price each', money(price), selPrice == null) +
+      box('Profit each', money(profit));
+    if (selPrice != null) {
+      var real = selPrice - cost;
+      var pct = selPrice > 0 ? real / selPrice * 100 : 0;
+      html += box('Your price' + (selName ? ' (' + esc(selName) + ')' : ''), money(selPrice), true) +
+        box('Real profit each', money(real)) +
+        box('Real profit margin', pct.toFixed(0) + '%');
+    }
+    html += box('Total for ' + qty + ' print' + (qty === 1 ? '' : 's'), money(price * qty));
+    out.innerHTML = html;
+    note.textContent = selPrice != null
+      ? (selName ? selName + ': ' : '') + 'cost ' + money(cost) + ' each. Your price ' + money(selPrice) + ' gives a real profit of ' + money(selPrice - cost) + ' each. At a ' + margin + '% margin the price is ' + money(price) + '.'
+      : 'Cost each: ' + money(cost) + '. Sell each print for ' + money(price) + ' to get a ' + margin + '% profit margin.';
   }
 
   async function onFile() {
@@ -120,9 +162,11 @@
       else calc();
     });
     el('pcFile').addEventListener('change', onFile);
+    el('pcItem').addEventListener('change', onItem);
     el('pcFileInfo').textContent = EMPTY_INFO;
     calc();
+    itemsChanged();
   }
 
-  window.Pricing = { init: init };
+  window.Pricing = { init: init, itemsChanged: itemsChanged };
 })();
