@@ -64,6 +64,10 @@
     if (window.Staff) window.Staff.init();
     if (window.Pricing) window.Pricing.init();
     if (window.Orders) { window.Orders.init(); await window.Orders.refresh(); }
+    if (window.Filament) window.Filament.init();
+    if (window.Customers) window.Customers.init();
+    if (window.Reports) window.Reports.init();
+    if (window.ImportCsv) window.ImportCsv.init();
   }
 
   async function refreshItems() {
@@ -227,15 +231,16 @@
 
   // ---- tabs ----
   function showTab(name) {
-    ['inv', 'labels', 'pricing', 'log', 'staff', 'orders'].forEach(function (t) {
-      el('tab-' + t).classList.toggle('hidden', t !== name);
-      var b = document.querySelector('.tabs button[data-tab="' + t + '"]');
-      if (b) b.classList.toggle('on', t === name);
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button[data-tab]'), function (b) {
+      var t = b.getAttribute('data-tab');
+      var sec = el('tab-' + t);
+      if (sec) sec.classList.toggle('hidden', t !== name);
+      b.classList.toggle('on', t === name);
     });
     if (name === 'labels' && window.Labels) window.Labels.shown();
     if (name === 'log' && window.Staff) window.Staff.loadLog();
     if (name === 'staff' && window.Staff) window.Staff.loadUsers();
-    if (name === 'orders' && window.Orders) window.Orders.shown();
+    if (window.tabHooks && window.tabHooks[name]) window.tabHooks[name]();
     focusScan();
   }
 
