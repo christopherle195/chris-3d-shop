@@ -1,3 +1,4 @@
+import { extraApi, cleanLines } from './api_extra.js';
 const E = new TextEncoder();
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -113,7 +114,12 @@ function cleanOrder(b) {
   const notes = String(b.notes || '').trim().slice(0, 500);
   const phone = String(b.phone || '').trim().slice(0, 40);
   const address = String(b.address || '').trim().slice(0, 200);
-  return { customer, item, price, due, status, notes, phone, address };
+  const lines = cleanLines(b);
+  const paid = !!b.paid;
+  const payMethod = ['cash', 'card', 'stripe', 'other'].includes(b.payMethod) ? b.payMethod : '';
+  const paidAt = paid ? String(b.paidAt || '').slice(0, 30) : '';
+  const stockDone = !!b.stockDone;
+  return { customer, item, price, due, status, notes, phone, address, lines, paid, payMethod, paidAt, stockDone };
 }
 
 async function listOrders(env) {
@@ -354,5 +360,7 @@ async function api(req, env, url) {
     }
   }
 
+  const x = await extraApi({ req, env, p, r, M, me, J, rnd, body });
+  if (x) return x;
   return J({ error: 'Not found' }, 404);
 }
