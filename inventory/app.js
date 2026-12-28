@@ -68,6 +68,7 @@
     if (window.Customers) window.Customers.init();
     if (window.Reports) window.Reports.init();
     if (window.ImportCsv) window.ImportCsv.init();
+    if (window.Alerts) window.Alerts.init();
   }
 
   async function refreshItems() {
