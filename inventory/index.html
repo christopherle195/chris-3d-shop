@@ -61,19 +61,30 @@
     <section id="tab-labels" class="hidden">
       <div class="card">
         <h2>Print barcode labels</h2>
-        <p class="muted">Add labels to the sheet. Set the label size to match your labels, then click Print. Keep the print scale at 100%.</p>
+        <p class="muted">Add labels to the sheet. Pick the label size that matches your labels. For a NIIMBOT D110, download the label pictures and print them in the NIIMBOT app.</p>
         <div class="row">
           <label class="grow">Item<select id="lblItem"></select></label>
           <label>Copies<input id="lblCopies" type="number" min="1" max="100" value="1"></label>
           <button type="button" class="btn primary" id="lblAdd">Add labels</button>
         </div>
         <div class="row" style="margin-top:12px">
-          <label>Label width (in)<input id="lblW" type="number" min="0.5" max="8" step="0.05" value="2"></label>
-          <label>Label height (in)<input id="lblH" type="number" min="0.3" max="6" step="0.05" value="1"></label>
-          <button type="button" class="btn" id="lblPrint">Print labels</button>
+          <label>Label size<select id="lblPreset">
+            <option value="d110-12x40">NIIMBOT D110 · 12 × 40 mm</option>
+            <option value="d110-15x30">NIIMBOT D110 · 15 × 30 mm</option>
+            <option value="d110-15x50">NIIMBOT D110 · 15 × 50 mm</option>
+            <option value="d110-12x22">NIIMBOT D110 · 12 × 22 mm</option>
+            <option value="d110-14x30">NIIMBOT D110 · 14 × 30 mm</option>
+            <option value="custom">Other size (inches)</option>
+          </select></label>
+          <label>Width (in)<input id="lblW" type="number" min="0.5" max="8" step="0.01" value="1.575"></label>
+          <label>Height (in)<input id="lblH" type="number" min="0.3" max="6" step="0.01" value="0.472"></label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="btn primary" id="lblPngAll">Download label images</button>
+          <button type="button" class="btn" id="lblPrint">Print on a paper printer</button>
           <button type="button" class="btn" id="lblClear">Clear sheet</button>
         </div>
-        <p class="hint">In the print window, pick your label printer and your label paper size. Turn off headers and footers if you can.</p>
+        <p class="hint">For the NIIMBOT D110: pick your label size, then tap PNG on a label. Save the picture on your phone and import it in the NIIMBOT app as a picture. You can also tap “Copy code” on an item and use the Barcode tool in the NIIMBOT app.</p>
       </div>
       <div id="labelSheet" class="sheet"></div>
     </section>
@@ -150,7 +161,7 @@
       <button type="button" class="btn" id="adjSetBtn">Save count</button>
     </div>
     <p class="err" id="adjErr"></p>
-    <div class="row" style="margin-top:12px"><button type="button" class="btn sm" id="adjLabel">Print label for this item</button></div>
+    <div class="row" style="margin-top:12px"><button type="button" class="btn sm" id="adjLabel">Make label</button><button type="button" class="btn sm" id="adjCopy">Copy code</button></div>
   </div>
 </div>
 
