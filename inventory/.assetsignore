@@ -1,0 +1,8 @@
+.git
+.gitignore
+.assetsignore
+.wrangler
+.dev.vars
+_worker.js
+wrangler.toml
+README.md
