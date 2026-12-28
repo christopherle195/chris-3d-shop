@@ -64,6 +64,29 @@ async function api(req, env, url) {
   }
   if (r === 'status') return J({ needsSetup: await noAdmins(env) });
 
+  if (r === 'order' && M === 'POST') {
+    const b = await body();
+    if (String(b.website || '').trim()) return J({ ok: true });
+    const rl = 'orl:' + (req.headers.get('cf-connecting-ip') || 'x');
+    const n = Number(await env.SHOP.get(rl)) || 0;
+    if (n >= 8) return J({ error: 'Too many orders from this connection. Call us at (316) 396-0062.' }, 429);
+    const name = String(b.name || '').trim().slice(0, 100);
+    const contact = String(b.contact || '').trim().slice(0, 120);
+    const item = String(b.item || '').trim().slice(0, 200);
+    const details = String(b.details || '').trim().slice(0, 250);
+    if (!name) throw new Error('Write your name.');
+    if (!contact) throw new Error('Write your email or phone number.');
+    if (!item) throw new Error('Write what you want made.');
+    if (!env.INV) throw new Error('Orders are not set up yet. Call us at (316) 396-0062.');
+    const now = new Date().toISOString();
+    const id = rnd(9);
+    const notes = 'WEBSITE ORDER \u00b7 ' + contact + (details ? ' \u00b7 ' + details : '');
+    const order = { id, customer: name, item, price: null, due: '', status: 'new', notes, source: 'shop', created: now, updated: now };
+    await env.INV.put('inv:order:' + id, JSON.stringify(order));
+    await env.SHOP.put(rl, String(n + 1), { expirationTtl: 3600 });
+    return J({ ok: true });
+  }
+
   if (r === 'setup' && M === 'POST') {
     const b = await body();
     if (!(await noAdmins(env))) return J({ error: 'Already set up' }, 403);
