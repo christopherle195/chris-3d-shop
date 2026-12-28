@@ -90,8 +90,11 @@ async function api(req, env, url) {
       if (/^text\/html|^image\/svg/i.test(fileType)) throw new Error('Please send HTML or SVG files by email: christopherlemon13@gmail.com.');
       file = { name: fileName, type: fileType, size: Math.round(fileData.length * 3 / 4) };
     }
+    let phone = String(b.phone || '').trim().slice(0, 40);
+    const address = String(b.address || '').trim().slice(0, 200);
+    if (!phone && /^[+()\-.\s\d]{7,40}$/.test(contact)) phone = contact.slice(0, 40);
     const notes = 'WEBSITE ORDER \u00b7 ' + contact + (details ? ' \u00b7 ' + details : '') + (file ? ' \u00b7 File: ' + file.name : '');
-    const order = { id, customer: name, item, price: null, due: '', status: 'new', notes, file, source: 'shop', created: now, updated: now };
+    const order = { id, customer: name, item, price: null, due: '', status: 'new', notes, phone, address, file, source: 'shop', created: now, updated: now };
     await env.INV.put('inv:order:' + id, JSON.stringify(order));
     if (file) await env.INV.put('inv:ofile:' + id, ub64(fileData), { metadata: file });
     await env.SHOP.put(rl, String(n + 1), { expirationTtl: 3600 });
@@ -125,6 +128,7 @@ async function api(req, env, url) {
     const cd = s.customer_details || {};
     const name = String(cd.name || '').trim().slice(0, 100) || 'Stripe customer';
     const contact = String(cd.email || cd.phone || s.customer_email || '').trim().slice(0, 120);
+    const sphone = String(cd.phone || '').trim().slice(0, 40);
     let itemName = 'Shop order (Stripe payment)';
     if (env.STRIPE_SECRET_KEY && s.id) {
       try {
@@ -143,7 +147,7 @@ async function api(req, env, url) {
     const now = new Date().toISOString();
     const id = rnd(9);
     const notes = 'WEBSITE PAYMENT \u00b7 PAID by Stripe' + (contact ? ' \u00b7 ' + contact : '') + (amount != null ? ' \u00b7 $' + amount.toFixed(2) + ' ' + String(s.currency || 'usd').toUpperCase() : '');
-    const order = { id, customer: name, item: itemName, price: amount, due: '', status: 'new', notes, source: 'stripe', created: now, updated: now };
+    const order = { id, customer: name, item: itemName, price: amount, due: '', status: 'new', notes, phone: sphone, address: '', source: 'stripe', created: now, updated: now };
     await env.INV.put('inv:order:' + id, JSON.stringify(order));
     await env.SHOP.put(seen, '1', { expirationTtl: 2592000 });
     return J({ received: true });
