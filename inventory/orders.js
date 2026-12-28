@@ -39,7 +39,7 @@
       if (state.filter === 'open' && !isOpen(o)) return false;
       if (state.filter !== 'open' && state.filter !== 'all' && o.status !== state.filter) return false;
       if (!q) return true;
-      return (o.customer + ' ' + o.item + ' ' + (o.notes || '')).toLowerCase().indexOf(q) >= 0;
+      return (o.customer + ' ' + o.item + ' ' + (o.notes || '') + ' ' + (o.phone || '') + ' ' + (o.address || '')).toLowerCase().indexOf(q) >= 0;
     }).sort(function (a, b) {
       var ao = isOpen(a) ? 0 : 1, bo = isOpen(b) ? 0 : 1;
       if (ao !== bo) return ao - bo;
@@ -50,8 +50,9 @@
     el('orderBody').innerHTML = list.map(function (o) {
       var late = isOpen(o) && o.due && o.due < t;
       var next = NEXT[o.status];
+      var reach = [o.phone ? 'Phone: ' + o.phone : '', o.address ? 'Address: ' + o.address : ''].filter(Boolean).join(' \u00b7 ');
       return '<tr>' +
-        '<td class="nm"><div>' + esc(o.customer) + '</div>' + (o.notes ? '<div class="note">' + esc(o.notes) + '</div>' : '') + (o.file && o.file.name ? '<div class="note"><a href="/api/orders/' + o.id + '/file" download style="color:var(--cyan)">Download ' + esc(o.file.name) + '</a></div>' : '') + '</td>' +
+        '<td class="nm"><div>' + esc(o.customer) + '</div>' + (o.notes ? '<div class="note">' + esc(o.notes) + '</div>' : '') + (reach ? '<div class="note">' + esc(reach) + '</div>' : '') + (o.file && o.file.name ? '<div class="note"><a href="/api/orders/' + o.id + '/file" download style="color:var(--cyan)">Download ' + esc(o.file.name) + '</a></div>' : '') + '</td>' +
         '<td>' + esc(o.item) + '</td>' +
         '<td class="nowrap' + (late ? ' late' : '') + '">' + (o.due ? esc(o.due) : '\u2014') + (late ? ' <small>Late</small>' : '') + '</td>' +
         '<td class="nowrap">' + (o.price == null ? '\u2014' : '$' + Number(o.price).toFixed(2)) + '</td>' +
@@ -78,6 +79,8 @@
     el('oDue').value = o && o.due ? o.due : '';
     el('oStatus').value = o ? o.status : 'new';
     el('oNotes').value = o ? (o.notes || '') : '';
+    el('oPhone').value = o ? (o.phone || '') : '';
+    el('oAddress').value = o ? (o.address || '') : '';
     el('orderDlg').classList.remove('hidden');
     el('oCustomer').focus();
   }
@@ -97,7 +100,9 @@
       price: el('oPrice').value === '' ? null : Number(el('oPrice').value),
       due: el('oDue').value,
       status: el('oStatus').value,
-      notes: el('oNotes').value
+      notes: el('oNotes').value,
+      phone: el('oPhone').value.trim(),
+      address: el('oAddress').value.trim()
     };
     el('orderErr').textContent = '';
     try {
@@ -128,7 +133,7 @@
     var ns = NEXT[o.status];
     try {
       await A.api('PUT', '/orders/' + encodeURIComponent(id), {
-        customer: o.customer, item: o.item, price: o.price, due: o.due, notes: o.notes, status: ns
+        customer: o.customer, item: o.item, price: o.price, due: o.due, notes: o.notes, phone: o.phone || '', address: o.address || '', status: ns
       });
       await refresh();
       A.toast(o.customer + ': ' + STATUS_LABEL[ns] + '.');
@@ -171,6 +176,8 @@
       '<div class="meta">Invoice<br><b>#' + esc(invNo) + '</b></div></div>' +
       '<h1>INVOICE</h1><div class="row">' +
       '<div class="box"><b>Bill to</b>' + esc(o.customer) + '</div>' +
+      (o.phone ? '<div class="box"><b>Phone</b>' + esc(o.phone) + '</div>' : '') +
+      (o.address ? '<div class="box"><b>Address</b><span style="white-space:pre-line">' + esc(o.address) + '</span></div>' : '') +
       '<div class="box"><b>Invoice date</b>' + esc(dateStr) + '</div>' +
       (o.due ? '<div class="box"><b>Due</b>' + esc(o.due) + '</div>' : '') +
       '</div><table><thead><tr><th>Item</th><th class="num">Price</th></tr></thead><tbody><tr>' +
@@ -189,6 +196,15 @@
   function init() {
     if (inited) return;
     inited = true;
+    if (!el('oPhone')) {
+      var notesWrap = el('oNotes').parentNode;
+      var l1 = document.createElement('label');
+      l1.innerHTML = 'Phone (optional)<input id="oPhone" maxlength="40" inputmode="tel">';
+      var l2 = document.createElement('label');
+      l2.innerHTML = 'Address (optional)<textarea id="oAddress" rows="2" maxlength="200"></textarea>';
+      notesWrap.parentNode.insertBefore(l1, notesWrap);
+      notesWrap.parentNode.insertBefore(l2, notesWrap);
+    }
     el('orderAdd').addEventListener('click', function () { openDlg(null); });
     el('orderBody').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-act]');
