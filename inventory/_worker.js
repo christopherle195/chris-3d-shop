@@ -260,7 +260,7 @@ async function api(req, env, url) {
     return J({ item: it });
   }
 
-  if (r === 'orders' && M === 'GET') return J({ orders: await listOrders(env) });
+  if (r === 'orders' && !p[1] && M === 'GET') return J({ orders: await listOrders(env) });
 
   if (r === 'orders' && !p[1] && M === 'POST') {
     const c = cleanOrder(await body());
@@ -286,6 +286,18 @@ async function api(req, env, url) {
     if (!o) return J({ error: 'Order not found.' }, 404);
     await env.INV.delete(K + 'order:' + id);
     return J({ ok: true });
+  }
+
+  if (r === 'orders' && p[1] && p[2] === 'file' && M === 'GET') {
+    const id = p[1], o = await env.INV.get(K + 'order:' + id, 'json');
+    if (!o) return J({ error: 'Order not found.' }, 404);
+    const { value, metadata } = await env.INV.getWithMetadata(K + 'ofile:' + id, 'arrayBuffer');
+    if (!value) return J({ error: 'This order has no file.' }, 404);
+    let ct = 'application/octet-stream';
+    const mt = String((metadata && metadata.type) || '');
+    if (/^(image\/(jpeg|png|webp|gif|heic|heif)|application\/pdf)$/i.test(mt)) ct = mt.toLowerCase();
+    const fname = (String((metadata && metadata.name) || 'file').replace(/[^\w.\- ]/g, '_').slice(0, 80) || 'file');
+    return new Response(value, { headers: { 'content-type': ct, 'content-disposition': 'attachment; filename="' + fname + '"', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
   }
 
   if (r === 'log' && M === 'GET') {
