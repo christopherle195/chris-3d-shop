@@ -42,7 +42,16 @@ function clean(list) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (!url.pathname.startsWith('/api/')) {
+      if (url.pathname === '/hero-logo.avif') {
+        const a = await env.ASSETS.fetch(req);
+        if (a.ok) return a;
+        const v = env.SHOP ? await env.SHOP.get('asset:hero-logo', 'arrayBuffer') : null;
+        if (v) return new Response(v, { headers: { 'content-type': 'image/avif', 'cache-control': 'public, max-age=86400' } });
+        return a;
+      }
+      return env.ASSETS.fetch(req);
+    }
     if (!env.SHOP) return J({ error: 'Storage is not set up yet' }, 500);
     try { return await api(req, env, url); } catch (e) { return J({ error: e.message || 'Error' }, 400); }
   },
