@@ -60,10 +60,11 @@
     var added = 0, errs = [];
     for (var i = 0; i < items.length; i++) {
       try {
-        await A.api('POST', '/items', items[i]);
+        await A.api('POST', '/items', Object.assign({}, items[i], { silent: true }));
         added++;
       } catch (err) { errs.push('Row ' + (i + 2) + ' (' + items[i].name + '): ' + err.message); }
     }
+    if (added) { try { await A.api('POST', '/notify/import', { count: added }); } catch (e) {} }
     await A.refreshItems();
     if (window.Labels) window.Labels.itemsChanged();
     if (errs.length) alert('Added ' + added + ' items. ' + errs.length + ' failed:\n' + errs.slice(0, 20).join('\n'));
