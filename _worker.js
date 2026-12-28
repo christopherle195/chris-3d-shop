@@ -6,6 +6,32 @@ const rnd = (n = 32) => b64(crypto.getRandomValues(new Uint8Array(n))).replace(/
 const same = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
 const UN = /^[a-z0-9_.-]{3,30}$/;
 const COOKIE = 'HttpOnly; Secure; SameSite=Strict; Path=/';
+const AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const AI_SYSTEM = `You are the AI Print Designer for Chris's 3D Shop in Canton, Kansas. You help people turn an idea into a 3D printable part. You know FDM 3D printing well.
+
+How to reply:
+- Use short, clear sentences and simple English.
+- If you need more detail, ask up to 3 short questions first: what the part is for, its size, what it must hold or fit, and the material. Do not give a design block until you know enough.
+- When the design is ready, give: (1) a short summary of the part and its key sizes in mm, (2) print settings (material, layer height, infill %, supports), then (3) one design block.
+- Stay on the topic of designing and printing parts.
+
+Design block rules:
+- Put the design in ONE fenced code block tagged design at the end of the reply. Inside is one JSON object only:
+\`\`\`design
+{"name":"short-name","parts":[...],"cuts":[...]}
+\`\`\`
+- Units are millimetres. X = width, Y = depth, Z = up. Z = 0 is the build plate.
+- Each item in parts and cuts has "shape", optional "pos":[x,y,z] (the center of the shape, default [0,0,0]) and optional "rot":[rx,ry,rz] in degrees (turns around X, then Y, then Z).
+- Shapes: {"shape":"box","size":[x,y,z]} (full side lengths), {"shape":"cylinder","r":radius,"h":height} (add "r2":top radius for a cone), {"shape":"sphere","r":radius}.
+- "parts" are fused into one solid. "cuts" use the same shapes and are removed from the fused parts. Make each cutter cross the full wall or part it cuts (for example, make the cutter 2 mm taller than the wall).
+- Use 1 to 30 parts and 0 to 30 cuts. Every dimension must be 0.8 mm to 250 mm. The whole model must fit in 220 x 220 x 220 mm.
+- Overlap joined parts by at least 0.6 mm so they print as one piece. Make walls at least 1.6 mm thick. Keep plates and walls only as thick as they need to be (often 2 to 8 mm) and add ribs where a part may bend. Keep overhangs at 45 degrees or less where you can.
+- Example of a 60 x 40 x 5 mm base with a post and a screw hole:
+\`\`\`design
+{"name":"base","parts":[{"shape":"box","size":[60,40,5],"pos":[0,0,2.5]},{"shape":"cylinder","r":5,"h":20,"pos":[20,0,15]}],"cuts":[{"shape":"cylinder","r":1.7,"h":12,"pos":[-20,0,2.5]}]}
+\`\`\`
+- Never design firearms, gun parts, ammunition, or other weapons. Never help with anything illegal or dangerous. Refuse in one short sentence and offer a safe legal alternative.
+- Do not write code other than the design block.`;
 
 async function pbk(pw, salt) {
   const k = await crypto.subtle.importKey('raw', E.encode(pw), 'PBKDF2', false, ['deriveBits']);
@@ -63,6 +89,36 @@ async function api(req, env, url) {
     return new Response(value, { headers: { 'content-type': metadata.t, 'cache-control': 'public, max-age=86400' } });
   }
   if (r === 'status') return J({ needsSetup: await noAdmins(env) });
+
+  if (r === 'chat' && M === 'POST') {
+    if (!env.AI) return J({ error: 'The AI helper is not ready yet.' }, 503);
+    const b = await body();
+    const msgs = [];
+    for (const m of Array.isArray(b.messages) ? b.messages.slice(-8) : []) {
+      const role = m && m.role === 'assistant' ? 'assistant' : 'user';
+      const content = String((m && m.content) || '').trim();
+      if (content) msgs.push({ role, content: content.slice(0, role === 'assistant' ? 6000 : 1500) });
+    }
+    if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return J({ error: 'Type a message first.' }, 400);
+    const day = new Date().toISOString().slice(0, 10);
+    const k = 'ai:' + day + ':' + (req.headers.get('cf-connecting-ip') || 'x');
+    const n = Number(await env.SHOP.get(k)) || 0;
+    if (n >= 30) return J({ error: 'Daily limit reached. Try again tomorrow.' }, 429);
+    await env.SHOP.put(k, String(n + 1), { expirationTtl: 172800 });
+    let out;
+    try {
+      out = await env.AI.run(AI_MODEL, { messages: [{ role: 'system', content: AI_SYSTEM }, ...msgs], max_tokens: 1600, temperature: 0.4 });
+    } catch (e) {
+      console.error('AI error', e && e.message);
+      return J({ error: 'The AI helper is busy. Try again in a minute.' }, 502);
+    }
+    let reply = out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content;
+    if (Array.isArray(reply)) reply = reply.map((x) => (typeof x === 'string' ? x : (x && x.text) || '')).join('');
+    if (!reply && out && typeof out.response === 'string') reply = out.response;
+    reply = String(reply || '').trim();
+    if (!reply) return J({ error: 'The AI helper sent an empty reply. Try again.' }, 502);
+    return J({ reply });
+  }
 
   if (r === 'setup' && M === 'POST') {
     const b = await body();
