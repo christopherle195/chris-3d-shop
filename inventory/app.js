@@ -71,6 +71,7 @@
     state.items = d.items || [];
     renderItems();
     if (window.Labels) window.Labels.itemsChanged();
+    if (window.Pricing) window.Pricing.itemsChanged();
   }
 
   function renderItems() {
@@ -134,6 +135,9 @@
     el('fQty').value = 0;
     el('fLow').value = it ? it.low : 0;
     el('fNotes').value = it ? it.notes : '';
+    el('fGrams').value = it && it.grams != null ? it.grams : '';
+    el('fHours').value = it && it.hours != null ? it.hours : '';
+    el('fPrice').value = it && it.price != null ? it.price : '';
     el('fCodeHint').textContent = it
       ? 'Change this only if you will print a new label. The old label will stop working.'
       : (prefillCode ? 'This code is not in your inventory yet. Give the item a name and save it.' : 'Leave empty to make a new code. Letters, numbers, dots, dashes or underscores. No spaces.');
@@ -154,7 +158,10 @@
       name: el('fName').value,
       code: el('fCode').value.trim(),
       low: el('fLow').value === '' ? 0 : Number(el('fLow').value),
-      notes: el('fNotes').value
+      notes: el('fNotes').value,
+      grams: el('fGrams').value === '' ? null : Number(el('fGrams').value),
+      hours: el('fHours').value === '' ? null : Number(el('fHours').value),
+      price: el('fPrice').value === '' ? null : Number(el('fPrice').value)
     };
     el('itemErr').textContent = '';
     if (!id) body.qty = el('fQty').value === '' ? 0 : Number(el('fQty').value);
