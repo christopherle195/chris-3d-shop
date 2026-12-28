@@ -76,13 +76,24 @@ async function nextCode(env) {
   throw new Error('Could not make a new code. Try again.');
 }
 
+function optNum(v, max, dp, msg) {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > max) throw new Error(msg);
+  const p = Math.pow(10, dp);
+  return Math.round(n * p) / p;
+}
+
 function cleanItem(b) {
   const name = String(b.name || '').trim().slice(0, 100);
   if (!name) throw new Error('Write the item name.');
   const low = intIn(b.low === undefined || b.low === '' ? 0 : b.low, 0, 1000000);
   if (low === null) throw new Error('Low stock alert must be a whole number, 0 or more.');
   const notes = String(b.notes || '').trim().slice(0, 300);
-  return { name, low, notes };
+  const grams = optNum(b.grams, 100000, 1, 'Filament per print must be 0 or more.');
+  const hours = optNum(b.hours, 10000, 2, 'Print time must be 0 or more.');
+  const price = optNum(b.price, 1000000, 2, 'Sell price must be 0 or more.');
+  return { name, low, notes, grams, hours, price };
 }
 
 function cleanOrder(b) {
@@ -185,7 +196,7 @@ async function api(req, env, url) {
       code = await nextCode(env);
     }
     const now = new Date().toISOString();
-    const item = { id: rnd(9), code, name: c.name, qty, low: c.low, notes: c.notes, created: now, updated: now };
+    const item = { id: rnd(9), code, name: c.name, qty, low: c.low, notes: c.notes, grams: c.grams, hours: c.hours, price: c.price, created: now, updated: now };
     await env.INV.put(K + 'item:' + item.id, JSON.stringify(item));
     await env.INV.put(K + 'code:' + code, item.id);
     if (qty > 0) await logChange(env, me.u, item, qty, 'Starting count');
@@ -207,6 +218,9 @@ async function api(req, env, url) {
     it.code = code;
     it.low = c.low;
     it.notes = c.notes;
+    it.grams = c.grams;
+    it.hours = c.hours;
+    it.price = c.price;
     it.updated = new Date().toISOString();
     await env.INV.put(K + 'item:' + id, JSON.stringify(it));
     return J({ item: it });
