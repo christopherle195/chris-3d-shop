@@ -84,7 +84,22 @@
           <button type="button" class="btn" id="lblPrint">Print on a paper printer</button>
           <button type="button" class="btn" id="lblClear">Clear sheet</button>
         </div>
-        <p class="hint">For the NIIMBOT D110: pick your label size, then tap PNG on a label. Save the picture on your phone and import it in the NIIMBOT app as a picture. You can also tap “Copy code” on an item and use the Barcode tool in the NIIMBOT app.</p>
+        <div class="row" style="margin-top:16px">
+          <button type="button" class="btn primary" id="btConnect">Connect NIIMBOT printer</button>
+          <button type="button" class="btn primary hidden" id="btPrint">Print labels via Bluetooth</button>
+          <button type="button" class="btn hidden" id="btDisconnect">Disconnect</button>
+        </div>
+        <p class="hint" id="btHint">Direct Bluetooth printing works in Chrome or Edge on Android or a computer. Turn the printer on, click “Connect NIIMBOT printer”, then pick your D110 in the pop-up list.</p>
+        <p class="err" id="btErr"></p>
+        <details class="hint" style="margin-top:6px"><summary>Printer not detected? Pick the model</summary>
+          <label style="max-width:280px;margin-top:6px">Printer type<select id="btTask">
+            <option value="auto">Detect automatically</option>
+            <option value="D110">D110</option>
+            <option value="D110M_V4">D110 upgraded 2025 (D110M V4)</option>
+            <option value="B1">B1</option>
+          </select></label>
+        </details>
+        <p class="hint">Other way: pick your label size, then tap PNG on a label. Save the picture on your phone and import it in the NIIMBOT app as a picture. You can also tap “Copy code” on an item and use the Barcode tool in the NIIMBOT app.</p>
       </div>
       <div id="labelSheet" class="sheet"></div>
     </section>
@@ -181,6 +196,7 @@
 <script src="code128.js"></script>
 <script src="app.js"></script>
 <script src="labels.js"></script>
+<script src="bluetooth.js"></script>
 <script src="staff.js"></script>
 </body>
 </html>
