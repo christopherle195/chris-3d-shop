@@ -63,6 +63,7 @@
     if (window.Labels) window.Labels.init();
     if (window.Staff) window.Staff.init();
     if (window.Pricing) window.Pricing.init();
+    if (window.Orders) { window.Orders.init(); await window.Orders.refresh(); }
   }
 
   async function refreshItems() {
@@ -94,6 +95,18 @@
     if (!empty && list.length === 0) {
       el('invBody').innerHTML = '<tr><td colspan="5" class="empty">No items match your search.</td></tr>';
     }
+    renderLowBar();
+  }
+
+  function renderLowBar() {
+    var lows = state.items.filter(function (it) { return it.qty <= 0 || (it.low > 0 && it.qty <= it.low); });
+    var bar = el('lowBar');
+    if (!lows.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+    lows.sort(function (a, b) { return a.qty - b.qty; });
+    bar.innerHTML = '<strong>Restock needed:</strong> ' + lows.map(function (it) {
+      return '<button type="button" class="lowchip' + (it.qty <= 0 ? ' out' : '') + '" data-id="' + it.id + '">' + esc(it.name) + ' <b>' + it.qty + '</b></button>';
+    }).join('');
+    bar.classList.remove('hidden');
   }
 
   // ---- scan ----
@@ -207,7 +220,7 @@
 
   // ---- tabs ----
   function showTab(name) {
-    ['inv', 'labels', 'pricing', 'log', 'staff'].forEach(function (t) {
+    ['inv', 'labels', 'pricing', 'log', 'staff', 'orders'].forEach(function (t) {
       el('tab-' + t).classList.toggle('hidden', t !== name);
       var b = document.querySelector('.tabs button[data-tab="' + t + '"]');
       if (b) b.classList.toggle('on', t === name);
@@ -215,6 +228,7 @@
     if (name === 'labels' && window.Labels) window.Labels.shown();
     if (name === 'log' && window.Staff) window.Staff.loadLog();
     if (name === 'staff' && window.Staff) window.Staff.loadUsers();
+    if (name === 'orders' && window.Orders) window.Orders.shown();
     focusScan();
   }
 
@@ -259,6 +273,11 @@
     if (act === 'adj') openAdjust(id);
     else if (act === 'edit') openItemDlg(id);
     else if (act === 'lbl' && window.Labels) window.Labels.add(id, 1);
+  });
+
+  el('lowBar').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-id]');
+    if (b) openAdjust(b.getAttribute('data-id'));
   });
 
   el('itemForm').addEventListener('submit', saveItem);
@@ -336,6 +355,7 @@
     if (!el('adjDlg').classList.contains('hidden')) closeAdjust();
     else if (!el('itemDlg').classList.contains('hidden')) closeItemDlg();
     else if (!el('pwDlg').classList.contains('hidden')) el('pwDlg').classList.add('hidden');
+    else if (!el('orderDlg').classList.contains('hidden')) el('orderDlg').classList.add('hidden');
   });
 
   async function boot() {
