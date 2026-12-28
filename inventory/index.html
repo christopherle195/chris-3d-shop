@@ -136,6 +136,8 @@
       <div class="card">
         <h2>3D print price calculator</h2>
         <p class="muted">Upload a print file to fill in the weight and time, or type the numbers yourself. You can change any number after the file loads.</p>
+        <label>Item (optional)<select id="pcItem"><option value="">No item — use the numbers below</option></select></label>
+        <p class="hint">Pick an item to load its saved filament and print time. If the item has a sell price, you see the real profit.</p>
         <label>Upload a file (optional)<input id="pcFile" type="file" accept=".stl,.obj,.3mf,.gcode,.gco"></label>
         <p class="hint" id="pcFileInfo"></p>
         <p class="err" id="pcErr"></p>
@@ -211,7 +213,7 @@
 </div>
 
 <div id="itemDlg" class="overlay hidden">
-  <form id="itemForm" class="card">
+  <form id="itemForm" class="card" style="max-height:92vh;overflow:auto">
     <button type="button" class="x" id="itemClose" aria-label="Close">×</button>
     <h2 id="itemTitle">Add item</h2>
     <label>Item name<input id="fName" maxlength="100" required></label>
@@ -221,6 +223,12 @@
       <label id="qtyWrap">Starting quantity<input id="fQty" type="number" min="0" step="1" value="0"></label>
       <label>Low stock alert at<input id="fLow" type="number" min="0" step="1" value="0"></label>
     </div>
+    <div class="two">
+      <label>Filament per print (g)<input id="fGrams" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Example: 45"></label>
+      <label>Print time per print (h)<input id="fHours" type="number" min="0" step="0.05" inputmode="decimal" placeholder="Example: 2.5"></label>
+    </div>
+    <label>Sell price ($ per print, optional)<input id="fPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Example: 25"></label>
+    <p class="hint">Filament, time and price are optional. Save them to see the real profit in the Pricing tab.</p>
     <label>Notes (optional)<textarea id="fNotes" rows="2" maxlength="300"></textarea></label>
     <p class="err" id="itemErr"></p>
     <div class="row end">
