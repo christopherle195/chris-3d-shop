@@ -136,6 +136,8 @@ footer{margin-top:64px;border-top:1px solid var(--line);padding:28px 0 40px;colo
         <form id="orderForm" class="oform">
           <label>Your name<input id="ofName" maxlength="100" required autocomplete="name"></label>
           <label>Email or phone<input id="ofContact" maxlength="120" required placeholder="So we can reply to you"></label>
+          <label>Phone number (optional)<input id="ofPhone" maxlength="40" inputmode="tel" autocomplete="tel"></label>
+          <label>Shipping address (optional, leave empty to pick up in Canton)<input id="ofAddress" maxlength="200" autocomplete="street-address"></label>
           <label>What do you want made?<textarea id="ofItem" rows="3" maxlength="200" required placeholder="Example: a name sign for my desk"></textarea></label>
           <label>Color, size or other details (optional)<textarea id="ofNotes" rows="2" maxlength="250"></textarea></label>
           <label>Photo, sketch or 3D file (optional)<input id="ofFile" type="file" accept=".stl,.obj,.3mf,.gcode,.zip,.pdf,image/*"></label>
