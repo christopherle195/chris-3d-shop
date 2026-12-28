@@ -1,0 +1,17 @@
+name = "chris-inventory"
+account_id = "00c483cbe8ebe4f1af8ff14ce324357a"
+main = "_worker.js"
+compatibility_date = "2026-12-28"
+workers_dev = true
+routes = [
+  { pattern = "inventory.chrissshop.online", custom_domain = true }
+]
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[kv_namespaces]]
+binding = "INV"
+id = "8be009c951b5498e8ea87f05326cf956"
