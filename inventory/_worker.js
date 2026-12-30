@@ -1,5 +1,5 @@
 import { extraApi, cleanLines } from './api_extra.js';
-import { cleanPhone, readNotify, publicNotify, sendSms, notify } from './notify.js';
+import { cleanPhone, cleanChat, readNotify, publicNotify, sendAlert, notify } from './notify.js';
 const E = new TextEncoder();
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -199,8 +199,8 @@ async function api(req, env, url) {
   if (r === 'notify' && p[1] === 'test' && M === 'POST') {
     if (me.role !== 'owner') return J({ error: 'Only the owner can send a test text.' }, 403);
     const s = await readNotify(env);
-    const res = await sendSms(env, "Chris's 3D Shop: test text. Your inventory alerts work.", s.phone, s);
-    if (!res.ok) return J({ error: res.error || 'Could not send the text.' }, 400);
+    const res = await sendAlert(env, "Chris's 3D Shop: test message. Your inventory alerts work.", s);
+    if (!res.ok) return J({ error: res.error || 'Could not send the message.' }, 400);
     return J({ ok: true });
   }
 
@@ -237,6 +237,9 @@ async function api(req, env, url) {
     if (b.labels !== undefined) old.labels = !!b.labels;
     if (typeof b.key === 'string' && b.key.trim()) old.key = b.key.trim().slice(0, 500);
     if (b.clearKey) old.key = '';
+    if (typeof b.tgToken === 'string' && b.tgToken.trim()) old.tgToken = b.tgToken.trim().slice(0, 200);
+    if (b.clearTgToken) old.tgToken = '';
+    if (b.tgChat !== undefined) old.tgChat = cleanChat(b.tgChat);
     if (b.template !== undefined) old.template = String(b.template || '').trim().slice(0, 100);
     await env.INV.put(K + 'notify', JSON.stringify(old));
     return J(await publicNotify(env));
