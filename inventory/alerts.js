@@ -1,4 +1,4 @@
-// Phone alerts tab (owner only): free Telegram alerts to one or more chats.
+// Phone alerts tab (owner only): free Telegram alerts to one or more chats, plus a message box.
 (function () {
   'use strict';
   var A = window.App, el = A.el;
@@ -12,7 +12,7 @@
     var s = document.createElement('section');
     s.id = 'tab-alerts'; s.className = 'hidden';
     s.innerHTML = '<div class="card"><h2>Phone alerts</h2>' +
-      '<p class="muted">Get a message on your phone when a new website order comes in, when you add inventory, and when you make labels.</p>' +
+      '<p class="muted">Get a message on your phone when a new website order comes in, when you add inventory, when you make labels, and when filament runs low.</p>' +
       '<p class="hint" id="alStatus" style="margin-bottom:12px"></p>' +
       '<form id="alForm">' +
       '<h3 style="margin:0 0 4px">Free alerts with Telegram</h3>' +
@@ -32,11 +32,19 @@
       '<label class="alchk"><input type="checkbox" id="alOn"> Alerts on</label>' +
       '<label class="alchk"><input type="checkbox" id="alOrders"> New website orders</label>' +
       '<label class="alchk"><input type="checkbox" id="alItems"> New inventory</label>' +
-      '<label class="alchk"><input type="checkbox" id="alLabels"> Labels made</label></div>' +
+      '<label class="alchk"><input type="checkbox" id="alLabels"> Labels made</label>' +
+      '<label class="alchk"><input type="checkbox" id="alFilament"> Filament low</label></div>' +
       '<p class="err" id="alErr"></p>' +
       '<div class="row" style="margin-top:10px"><button class="btn primary" type="submit">Save</button>' +
       '<button class="btn" type="button" id="alTest">Send test message</button></div>' +
-      '</form></div>';
+      '</form>' +
+      '<hr style="margin:18px 0;border:0;border-top:1px solid var(--line)">' +
+      '<h3 style="margin:0 0 4px">Send a message now</h3>' +
+      '<p class="hint">Send your own message to all Telegram chats that get alerts. Click Save first if you changed your settings.</p>' +
+      '<label>Message<textarea id="alMsg" rows="2" maxlength="500" placeholder="Example: We are closed today."></textarea></label>' +
+      '<p class="err" id="alMsgErr"></p>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="alSendMsg">Send message</button></div>' +
+      '</div>';
     el('app').querySelector('.wrap').appendChild(s);
   }
 
@@ -51,6 +59,7 @@
     el('alOrders').checked = s.orders !== false;
     el('alItems').checked = s.items !== false;
     el('alLabels').checked = s.labels !== false;
+    el('alFilament').checked = s.filament !== false;
     var msg;
     if (data.hasTelegram) msg = 'On. Free alerts go to ' + chats.length + ' Telegram chat' + (chats.length === 1 ? '' : 's') + '.';
     else if (chats.length && !data.hasTgToken) msg = 'Add your Telegram bot token.';
@@ -73,6 +82,7 @@
       orders: el('alOrders').checked,
       items: el('alItems').checked,
       labels: el('alLabels').checked,
+      filament: el('alFilament').checked,
       tgChats: el('alTgChats').value.trim()
     };
     var t = el('alTgToken').value.trim();
@@ -105,6 +115,21 @@
     el('alTest').disabled = false;
   }
 
+  async function sendMsg() {
+    if (!(await save())) return;
+    el('alMsgErr').textContent = '';
+    var text = el('alMsg').value.trim();
+    if (!text) { el('alMsgErr').textContent = 'Write the message first.'; return; }
+    el('alSendMsg').disabled = true;
+    try {
+      var r = await A.api('POST', '/notify/send', { text: text });
+      if (r && r.warning) A.toast('Message went to ' + r.sent + ' of ' + r.total + '. ' + r.warning, true);
+      else A.toast('Message sent.');
+      el('alMsg').value = '';
+    } catch (err) { el('alMsgErr').textContent = err.message; }
+    el('alSendMsg').disabled = false;
+  }
+
   function init() {
     if (inited) return;
     if (!A.state.me || A.state.me.role !== 'owner') return;
@@ -114,6 +139,7 @@
       if (await save(e)) A.toast('Alert settings saved.');
     });
     el('alTest').addEventListener('click', test);
+    el('alSendMsg').addEventListener('click', sendMsg);
     window.tabHooks = window.tabHooks || {};
     window.tabHooks.alerts = load;
   }

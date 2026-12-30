@@ -35,6 +35,7 @@ export async function readNotify(env) {
     orders: raw.orders !== false,
     items: raw.items !== false,
     labels: raw.labels !== false,
+    filament: raw.filament !== false,
     tgToken: String(raw.tgToken || '')
   };
 }
@@ -42,7 +43,7 @@ export async function readNotify(env) {
 export async function publicNotify(env) {
   const s = await readNotify(env);
   return {
-    settings: { tgChats: s.tgChats, enabled: s.enabled, orders: s.orders, items: s.items, labels: s.labels },
+    settings: { tgChats: s.tgChats, enabled: s.enabled, orders: s.orders, items: s.items, labels: s.labels, filament: s.filament },
     hasTelegram: !!(s.tgToken && s.tgChats.length),
     hasTgToken: !!s.tgToken
   };

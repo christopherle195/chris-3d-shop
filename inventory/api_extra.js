@@ -1,5 +1,16 @@
 // Extra inventory API routes: filament spools, and order line cleaning.
+import { notify } from './notify.js';
 const K = 'inv:';
+
+const filLow = (s) => s.grams <= 0 || (s.low > 0 && s.grams <= s.low);
+
+async function filAlert(env, s, wasLow) {
+  if (wasLow || !filLow(s)) return;
+  const msg = s.grams <= 0
+    ? 'Filament is empty: ' + s.name + ' (0 g left).'
+    : 'Filament is low: ' + s.name + ' has ' + s.grams + ' g left' + (s.low > 0 ? ' (low at ' + s.low + ' g)' : '') + '.';
+  await notify(env, 'filament', msg);
+}
 
 export function cleanLines(b) {
   if (!Array.isArray(b.lines)) return [];
@@ -54,6 +65,7 @@ export async function extraApi(c) {
     const now = new Date().toISOString();
     const spool = { id: rnd(9), ...f, created: now, updated: now };
     await env.INV.put(key + spool.id, JSON.stringify(spool));
+    await filAlert(env, spool, false);
     return J({ spool });
   }
   if (p[1] && !p[2] && M === 'PUT') {
@@ -62,6 +74,7 @@ export async function extraApi(c) {
     const f = cleanFil(await body());
     const spool = { ...old, ...f, updated: new Date().toISOString() };
     await env.INV.put(key + p[1], JSON.stringify(spool));
+    await filAlert(env, spool, filLow(old));
     return J({ spool });
   }
   if (p[1] && !p[2] && M === 'DELETE') {
@@ -77,9 +90,11 @@ export async function extraApi(c) {
     const b = await body();
     const g = b.grams !== undefined ? Number(b.grams) : old.grams + Number(b.delta || 0);
     if (!Number.isFinite(g) || g < 0) return J({ error: 'Not enough filament left. This spool has ' + old.grams + ' g.' }, 400);
+    const wasLow = filLow(old);
     old.grams = Math.round(g * 10) / 10;
     old.updated = new Date().toISOString();
     await env.INV.put(key + p[1], JSON.stringify(old));
+    await filAlert(env, old, wasLow);
     return J({ spool: old });
   }
   return J({ error: 'Not found' }, 404);
