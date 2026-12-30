@@ -1,5 +1,5 @@
 import { extraApi, cleanLines } from './api_extra.js';
-import { cleanPhone, cleanChat, readNotify, publicNotify, sendAlert, notify } from './notify.js';
+import { cleanPhones, cleanChats, readNotify, publicNotify, sendAlert, notify } from './notify.js';
 const E = new TextEncoder();
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -201,7 +201,7 @@ async function api(req, env, url) {
     const s = await readNotify(env);
     const res = await sendAlert(env, "Chris's 3D Shop: test message. Your inventory alerts work.", s);
     if (!res.ok) return J({ error: res.error || 'Could not send the message.' }, 400);
-    return J({ ok: true });
+    return J({ ok: true, sent: res.sent || 1, total: res.total || 1, warning: res.error || '' });
   }
 
   if (r === 'notify' && p[1] === 'label' && M === 'POST') {
@@ -230,7 +230,8 @@ async function api(req, env, url) {
     if (me.role !== 'owner') return J({ error: 'Only the owner can change text alerts.' }, 403);
     const b = await body();
     const old = await readNotify(env);
-    if (b.phone !== undefined) old.phone = cleanPhone(b.phone);
+    if (b.phones !== undefined) old.phones = cleanPhones(b.phones);
+    if (b.phone !== undefined) old.phones = b.phone ? cleanPhones([b.phone]) : [];
     if (b.enabled !== undefined) old.enabled = !!b.enabled;
     if (b.orders !== undefined) old.orders = !!b.orders;
     if (b.items !== undefined) old.items = !!b.items;
@@ -239,8 +240,11 @@ async function api(req, env, url) {
     if (b.clearKey) old.key = '';
     if (typeof b.tgToken === 'string' && b.tgToken.trim()) old.tgToken = b.tgToken.trim().slice(0, 200);
     if (b.clearTgToken) old.tgToken = '';
-    if (b.tgChat !== undefined) old.tgChat = cleanChat(b.tgChat);
+    if (b.tgChats !== undefined) old.tgChats = cleanChats(b.tgChats);
+    if (b.tgChat !== undefined) old.tgChats = b.tgChat ? cleanChats([b.tgChat]) : [];
     if (b.template !== undefined) old.template = String(b.template || '').trim().slice(0, 100);
+    delete old.phone;
+    delete old.tgChat;
     await env.INV.put(K + 'notify', JSON.stringify(old));
     return J(await publicNotify(env));
   }
