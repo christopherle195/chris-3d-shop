@@ -204,6 +204,17 @@ async function api(req, env, url) {
     return J({ ok: true, sent: res.sent || 1, total: res.total || 1, warning: res.error || '' });
   }
 
+  if (r === 'notify' && p[1] === 'send' && M === 'POST') {
+    if (me.role !== 'owner') return J({ error: 'Only the owner can send a message.' }, 403);
+    const b = await body();
+    const text = String(b.text || '').trim().slice(0, 1000);
+    if (!text) return J({ error: 'Write the message first.' }, 400);
+    const s = await readNotify(env);
+    const res = await sendAlert(env, text, s);
+    if (!res.ok) return J({ error: res.error || 'Could not send the message.' }, 400);
+    return J({ ok: true, sent: res.sent || 1, total: res.total || 1, warning: res.error || '' });
+  }
+
   if (r === 'notify' && p[1] === 'label' && M === 'POST') {
     const b = await body();
     const items = Array.isArray(b.items) ? b.items.slice(0, 8) : [];
@@ -234,6 +245,7 @@ async function api(req, env, url) {
     if (b.orders !== undefined) old.orders = !!b.orders;
     if (b.items !== undefined) old.items = !!b.items;
     if (b.labels !== undefined) old.labels = !!b.labels;
+    if (b.filament !== undefined) old.filament = !!b.filament;
     if (typeof b.tgToken === 'string' && b.tgToken.trim()) old.tgToken = b.tgToken.trim().slice(0, 200);
     if (b.clearTgToken) old.tgToken = '';
     if (b.tgChats !== undefined) old.tgChats = cleanChats(b.tgChats);
