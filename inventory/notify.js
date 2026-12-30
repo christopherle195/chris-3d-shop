@@ -1,4 +1,4 @@
-// Text alerts: send SMS through Sent (sent.dm) to the owner phone.
+// Phone alerts: free Telegram messages, or SMS through Sent (sent.dm).
 // Settings live in INV KV under inv:notify. Both Workers import this file.
 const NKEY = 'inv:notify';
 
@@ -12,6 +12,13 @@ export function cleanPhone(v) {
   return out;
 }
 
+export function cleanChat(v) {
+  const raw = String(v || '').trim();
+  if (!raw) return '';
+  if (!/^-?\d{1,20}$/.test(raw)) throw new Error('Telegram chat ID must be a number. Send a message to your bot, then ask @userinfobot for your ID.');
+  return raw;
+}
+
 export async function readNotify(env) {
   let raw = null;
   try { raw = await env.INV.get(NKEY, 'json'); } catch (e) {}
@@ -23,17 +30,54 @@ export async function readNotify(env) {
     items: raw.items !== false,
     labels: raw.labels !== false,
     key: String(raw.key || ''),
-    template: String(raw.template || '')
+    template: String(raw.template || ''),
+    tgToken: String(raw.tgToken || ''),
+    tgChat: String(raw.tgChat || '')
   };
 }
 
 export async function publicNotify(env) {
   const s = await readNotify(env);
+  const hasTelegram = !!(s.tgToken && s.tgChat);
   return {
-    settings: { phone: s.phone, enabled: s.enabled, orders: s.orders, items: s.items, labels: s.labels, template: s.template },
+    settings: { phone: s.phone, enabled: s.enabled, orders: s.orders, items: s.items, labels: s.labels, template: s.template, tgChat: s.tgChat },
+    hasTelegram,
+    hasTgToken: !!s.tgToken,
     hasKey: !!(s.key || env.SENT_API_KEY),
     fromEnv: !s.key && !!env.SENT_API_KEY
   };
+}
+
+async function callTelegram(token, chatId, text) {
+  try {
+    const res = await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text: String(text || '').slice(0, 4000), disable_web_page_preview: true })
+    });
+    let d = {};
+    try { d = await res.json(); } catch (e) {}
+    if (!res.ok || d.ok === false) {
+      const desc = String(d.description || '');
+      if (/chat not found/i.test(desc)) return { ok: false, error: 'Telegram could not find that chat. Open your bot in Telegram, tap Start, and check the chat ID.' };
+      if (/unauthorized/i.test(desc)) return { ok: false, error: 'The Telegram bot token is wrong. Copy the full token from @BotFather again.' };
+      return { ok: false, error: desc || ('Telegram returned an error (' + res.status + ').') };
+    }
+    return { ok: true, id: String((d.result && d.result.message_id) || '') };
+  } catch (e) {
+    return { ok: false, error: 'Could not reach Telegram. Check the internet and try again.' };
+  }
+}
+
+export async function sendTelegram(env, text, settings) {
+  const s = settings || await readNotify(env);
+  const token = s.tgToken;
+  const chat = s.tgChat;
+  if (!token) return { ok: false, error: 'Add your Telegram bot token in the Alerts tab first.' };
+  if (!chat) return { ok: false, error: 'Add your Telegram chat ID in the Alerts tab first.' };
+  const msg = String(text || '').trim();
+  if (!msg) return { ok: false, error: 'The alert message is empty.' };
+  return callTelegram(token, chat, msg);
 }
 
 async function callSent(payload, key) {
@@ -70,15 +114,24 @@ export async function sendSms(env, text, phone, settings) {
   return callSent(payload, key);
 }
 
+// Pick the channel: free Telegram first, then paid SMS.
+export async function sendAlert(env, text, settings) {
+  const s = settings || await readNotify(env);
+  if (s.tgToken && s.tgChat) return sendTelegram(env, text, s);
+  if (s.key || env.SENT_API_KEY) return sendSms(env, text, s.phone, s);
+  return { ok: false, error: 'Add a free Telegram bot in the Alerts tab first.' };
+}
+
 // Send one alert if it is turned on. Never throws.
 export async function notify(env, event, text) {
   try {
     if (!env.INV) return { ok: false, error: 'Storage is not ready.' };
     const s = await readNotify(env);
-    if (!s.key && !env.SENT_API_KEY) return { ok: false, error: 'Text alerts are not set up.' };
-    if (!s.enabled || !s.phone || !s[event]) return { ok: false, skipped: true, error: 'This text alert is off.' };
-    return await sendSms(env, text, s.phone, s);
+    const ready = !!(s.tgToken && s.tgChat) || !!(s.key || env.SENT_API_KEY);
+    if (!ready) return { ok: false, error: 'Phone alerts are not set up.' };
+    if (!s.enabled || !s[event]) return { ok: false, skipped: true, error: 'This alert is off.' };
+    return await sendAlert(env, text, s);
   } catch (e) {
-    return { ok: false, error: 'Could not send the text.' };
+    return { ok: false, error: 'Could not send the alert.' };
   }
 }
